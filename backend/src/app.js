@@ -5,6 +5,8 @@ import chatRoutes from "./routes/chatRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import appRoutes from "./routes/appRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
+import learnerRoutes from "./routes/learnerRoutes.js";
+import evalRoutes from "./routes/evalRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -49,6 +51,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/apps", appRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/learner", learnerRoutes);
+app.use("/api/eval", evalRoutes);
 
 // Static Uploads Folder
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));

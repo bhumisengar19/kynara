@@ -2,6 +2,8 @@ import Chat from "../models/Chat.js";
 import { generateGeminiResponse } from "../utils/gemini.js";
 import { PROMPTS } from "../utils/prompts.js";
 import { extractTextFromFile } from "../utils/fileExtractor.js";
+import { runLearningAgent } from "../services/agentService.js";
+import { sanitizeInput } from "../utils/security.js";
 
 const formatHistory = (messages) => {
   return messages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n\n');
@@ -244,16 +246,17 @@ export const sendMessage = async (req, res) => {
       }
     } else {
       // Add user message to history
+      const cleanMessage = sanitizeInput(message || "", 4000);
       chat.messages.push({
         role: "user",
-        content: message,
+        content: cleanMessage,
         attachments: attachments || [],
       });
 
       // Get conversation history (excluding the message we just added)
       const history = formatHistory(chat.messages.slice(0, -1));
       let contextInfo = "";
-      console.log(`[CHAT] Processing message from user. Input length: ${message?.length || 0}. Attachments: ${attachments?.length || 0}`);
+      console.log(`[CHAT] Processing message from user. Input length: ${cleanMessage.length}. Attachments: ${attachments?.length || 0}`);
 
       if (attachments?.length > 0) {
         // Extract text context from files in parallel
@@ -279,15 +282,15 @@ export const sendMessage = async (req, res) => {
         console.error("[CHAT] Attachments present but context is EMPTY!");
       }
 
-      let userMsg = (contextInfo ? `CONTEXT FROM ATTACHED FILES:\n${contextInfo}\n\nUSER MESSAGE: ` : "") + (message || "");
+      let userMsg = (contextInfo ? `CONTEXT FROM ATTACHED FILES:\n${contextInfo}\n\nUSER MESSAGE: ` : "") + cleanMessage;
       
+      let systemInstructions = "";
       if (englishMode) {
           const { scenario, personality, difficulty, trainingMode, userGoal, nativeMode, hintRequested } = req.body;
           const historyText = formatHistory(chat.messages.slice(0, -1));
-          prompt = PROMPTS.ENGLISH_COACH(historyText, message, scenario, personality, difficulty, trainingMode, userGoal, nativeMode, hintRequested);
+          systemInstructions = PROMPTS.ENGLISH_COACH(historyText, cleanMessage, scenario, personality, difficulty, trainingMode, userGoal, nativeMode, hintRequested);
           console.log(`[ENGLISH_COACH] Mode: ${trainingMode}, Scen: ${scenario}, Goal: ${userGoal}`);
       } else {
-          let systemInstructions = "";
           if (deepSearch) {
             systemInstructions = "You are operating in DEEP SEARCH mode. You MUST perform an extremely deep, comprehensive, and highly detailed analysis. Think step-by-step and provide an exhaustive, multi-paragraph, and highly elaborate response utilizing structured reasoning. Make the answer as long and detailed as possible. Do not mention you are following a system command.";
           } else if (conciseMode) {
@@ -299,24 +302,48 @@ export const sendMessage = async (req, res) => {
           } else if (persona === 'technical') {
             systemInstructions += "\nRespond in a highly technical, precise, and analytical tone. Focus on accuracy, structure, and professional domain knowledge.";
           }
-          
-          prompt = PROMPTS.MEMORY_CHAT(history, userMsg, systemInstructions);
       }
+
+      prompt = {
+        useAgent: true,
+        userMsg,
+        history,
+        systemInstructions,
+        turnEventId: `${chat._id}_${chat.messages.length}`,
+      };
     }
 
-    // Parallel Execution: Generate Response + Title (if first message and not an action)
-    const replyPromise = generateGeminiResponse(prompt);
+    // Parallel Execution: Generate Response (via RAG + Agent or Action) + Title
+    const replyPromise =
+      typeof prompt === "object" && prompt.useAgent
+        ? runLearningAgent({
+            userId: req.user._id,
+            message: prompt.userMsg,
+            historyText: prompt.history,
+            systemInstructions: prompt.systemInstructions,
+            turnEventId: prompt.turnEventId,
+          })
+        : generateGeminiResponse(prompt).then((text) => ({
+            reply: text,
+            citations: [],
+            toolTrace: [],
+            ragMeta: null,
+          }));
+
+    const isDefaultTitle = !chat.title || chat.title === "New Thread" || chat.title === "New Chat";
+    const hasUserMessage = chat.messages.some(m => m.role === "user");
 
     let titlePromise = Promise.resolve(null);
-    if (!isAction && chat.messages.length === 1) {
-      const historyForTitle = formatHistory(chat.messages);
-      titlePromise = generateGeminiResponse(PROMPTS.GENERATE_TITLE(historyForTitle)).catch(err => {
+    if (!isAction && isDefaultTitle && hasUserMessage) {
+      const userPromptForTitle = message || formatHistory(chat.messages.filter(m => m.role === "user"));
+      titlePromise = generateGeminiResponse(PROMPTS.GENERATE_TITLE(userPromptForTitle)).catch(err => {
         console.error("Title generation failed:", err.message);
         return null;
       });
     }
 
-    const [reply, generatedTitle] = await Promise.all([replyPromise, titlePromise]);
+    const [agentResult, generatedTitle] = await Promise.all([replyPromise, titlePromise]);
+    const reply = agentResult.reply;
     
     if (englishMode) {
         console.log(`[ENGLISH_COACH] AI Reply: ${reply.substring(0, 100)}...`);
@@ -328,15 +355,25 @@ export const sendMessage = async (req, res) => {
       content: reply,
     });
 
-    // Update Title if generated
+    // Update Title if generated (or fallback to first user message snippet)
     let newTitle = null;
     if (generatedTitle) {
-      newTitle = generatedTitle.trim().replace(/^"|"$/g, '').replace(/\.$/, '');
+      newTitle = generatedTitle.trim().replace(/^["'*#]+|["'*#.]+$/g, '').split('\n')[0].trim();
+    } else if (!isAction && isDefaultTitle && message?.trim()) {
+      newTitle = message.trim().slice(0, 40) + (message.trim().length > 40 ? "..." : "");
+    }
+    if (newTitle) {
       chat.title = newTitle;
     }
 
     await chat.save();
-    res.json({ reply, newTitle });
+    res.json({
+      reply,
+      newTitle,
+      citations: agentResult.citations || [],
+      toolTrace: agentResult.toolTrace || [],
+      ragMeta: agentResult.ragMeta || null,
+    });
   } catch (error) {
     console.error("SEND MESSAGE ERROR:", error);
     res.status(500).json({ message: error.message || "Chat failed" });

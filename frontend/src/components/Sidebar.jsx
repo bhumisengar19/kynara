@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, useNavigate, useLocation, Link } from "react-router-dom";
 import {
     Plus, MessageSquare, Archive, Trash2, RotateCcw,
-    FolderArchive, User, Search, LogOut, Edit2, Check, X, GraduationCap
+    FolderArchive, User, Search, LogOut, Edit2, Check, X, GraduationCap, Brain
 } from "lucide-react";
 import { useChatContext } from "../context/ChatContext";
 import { useAuth } from "../context/AuthContext";
@@ -102,6 +102,17 @@ export default function Sidebar() {
                     <div className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
                          <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
                     </div>
+                </button>
+
+                <button
+                    onClick={() => navigate('/learning-hub')}
+                    className={`w-full group mb-5 px-4 py-2.5 rounded-xl flex items-center gap-3 transition-all border text-[13px] font-semibold ${theme === 'dark'
+                        ? 'bg-white/[0.02] border-white/[0.05] hover:border-emerald-500/40 text-emerald-400'
+                        : 'bg-emerald-50/70 border-black/5 hover:border-emerald-300 text-emerald-700'
+                    }`}
+                >
+                    <Brain size={16} />
+                    <span>AI Learning & Eval Hub</span>
                 </button>
 
                 {/* SEARCH */}

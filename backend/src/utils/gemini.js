@@ -3,44 +3,164 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-export const generateGeminiResponse = async (prompt) => {
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model = "gemini-2.5-flash"; // Confirmed available and working model
+const DEFAULT_GENERATION_MODEL = "gemini-2.5-flash";
+const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
 
-    if (!apiKey) {
-        console.error("GEMINI_API_KEY is missing in .env");
-        throw new Error("API Key configuration error");
-    }
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const fetchWithRetry = async (url, options, maxRetries = 2) => {
+  let lastError;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-        console.log(`Manual fetch attempt with ${model}... (Key prefix: ${apiKey.substring(0, 5)})`);
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-            {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-            }
-        );
-
-        console.log(`[GEMINI] Request sent. Prompt sample: "${prompt.substring(0, 100)}..."`);
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            console.error(`GEMINI API ERROR:`, JSON.stringify(data, null, 2));
-            throw new Error(data.error?.message || "Gemini API failed");
-        }
-
-        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-            return data.candidates[0].content.parts[0].text;
-        }
-
-        console.error("Unexpected Gemini response structure:", data);
-        return "I'm sorry, I'm having trouble processing that request.";
-
-    } catch (error) {
-        console.error("GEMINI ERROR:", error.message);
-        throw error;
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (response.ok) {
+        return { ok: true, status: response.status, data };
+      }
+      // Retry on transient rate limit or server errors
+      if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+        await sleep(500 * Math.pow(2, attempt));
+        continue;
+      }
+      return { ok: false, status: response.status, data };
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        await sleep(500 * Math.pow(2, attempt));
+        continue;
+      }
     }
+  }
+  throw lastError || new Error("Gemini request failed");
+};
+
+export const generateGeminiResponse = async (prompt, options = {}) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = options.model || DEFAULT_GENERATION_MODEL;
+
+  if (!apiKey) {
+    console.error("GEMINI_API_KEY is missing in .env");
+    throw new Error("API Key configuration error");
+  }
+
+  try {
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+    };
+    if (options.systemInstruction) {
+      payload.systemInstruction = { parts: [{ text: options.systemInstruction }] };
+    }
+    if (typeof options.temperature === "number") {
+      payload.generationConfig = { temperature: options.temperature };
+    }
+
+    const { ok, data } = await fetchWithRetry(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    if (!ok) {
+      console.error("GEMINI API ERROR:", JSON.stringify(data, null, 2));
+      throw new Error(data.error?.message || "Gemini API failed");
+    }
+
+    const candidate = data.candidates?.[0];
+    if (candidate?.finishReason === "SAFETY") {
+      return "I cannot fulfill that request due to safety guidelines. Please rephrase your question.";
+    }
+
+    const text = candidate?.content?.parts?.find((p) => typeof p.text === "string")?.text;
+    if (text) {
+      return text;
+    }
+
+    console.error("Unexpected Gemini response structure:", data);
+    return "I'm sorry, I'm having trouble processing that request.";
+  } catch (error) {
+    console.error("GEMINI ERROR:", error.message);
+    throw error;
+  }
+};
+
+export const generateGeminiWithTools = async ({
+  systemInstruction,
+  contents,
+  functionDeclarations = [],
+  temperature = 0.3,
+  model = DEFAULT_GENERATION_MODEL,
+}) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("API Key configuration error");
+  }
+
+  const payload = {
+    contents,
+    generationConfig: { temperature },
+  };
+  if (systemInstruction) {
+    payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+  if (functionDeclarations.length > 0) {
+    payload.tools = [{ functionDeclarations }];
+  }
+
+  const { ok, data } = await fetchWithRetry(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  if (!ok) {
+    throw new Error(data.error?.message || "Gemini tool-calling request failed");
+  }
+
+  const candidate = data.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const functionCalls = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+  const text = parts.filter((p) => typeof p.text === "string").map((p) => p.text).join("\n").trim();
+
+  return {
+    finishReason: candidate?.finishReason || "UNKNOWN",
+    safetyRatings: candidate?.safetyRatings || [],
+    rawContent: candidate?.content || null,
+    functionCalls,
+    text,
+  };
+};
+
+export const generateEmbedding = async (text, model = DEFAULT_EMBEDDING_MODEL) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("API Key configuration error");
+  }
+  const cleanText = String(text || "").trim();
+  if (!cleanText) {
+    throw new Error("Cannot embed empty text");
+  }
+
+  const { ok, data } = await fetchWithRetry(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: `models/${model}`,
+        content: { parts: [{ text: cleanText }] },
+      }),
+    }
+  );
+
+  if (!ok || !Array.isArray(data?.embedding?.values)) {
+    throw new Error(data?.error?.message || "Gemini embedding failed");
+  }
+
+  return data.embedding.values;
 };
