@@ -44,12 +44,28 @@ const PRO_ROLEPLAY_BANK = {
 };
 
 export const PROMPTS = {
-    MEMORY_CHAT: (history, currentMessage, instructions = "") => `Here is the conversation so far:
+    MEMORY_CHAT: (history, currentMessage, instructions = "") => {
+        const currentDateTime = new Date().toLocaleString("en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true,
+            timeZoneName: "short",
+        });
+
+        return `Current local date and time: ${currentDateTime}. If the user asks about the current time, date, or day, answer directly using this information.
+
+Here is the conversation so far:
 ${history}
 
 User: ${currentMessage}
 
-${instructions || "Respond naturally. Keep context from previous messages and respond clearly."}`,
+${instructions || "Respond naturally. Keep context from previous messages and respond clearly."}`;
+    },
 
     HUMANIZE: (aiResponse) => `Rewrite the following AI response in a more natural, friendly, and human-like tone. 
 Make it conversational and easy to understand.
@@ -80,9 +96,9 @@ Do not change the meaning:
 
 ${text}`,
 
-    GENERATE_TITLE: (history) => `Based on this conversation, generate a short 3–5 word title:
- 
- ${history}`,
+    GENERATE_TITLE: (history) => `Generate a concise 3-5 word title for a chat based on this user message. Return ONLY the title text, with no quotes, markdown, or trailing punctuation:
+
+${history}`,
 
     ENGLISH_COACH: (history, message, scenario = 'casual', personality = 'friendly', difficulty = 'intermediate', trainingMode = 'conversation', userGoal = 'general', nativeMode = false, hintRequested = false) => {
         const scenarioData = PRO_ROLEPLAY_BANK[scenario] || PRO_ROLEPLAY_BANK['casual'];

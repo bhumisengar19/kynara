@@ -3,6 +3,7 @@ import multer from "multer";
 import path from "path";
 import { register, login, forgotPassword, resetPassword, updateProfile } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { authLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -31,10 +32,10 @@ const upload = multer({
   }
 });
 
-router.post("/register", register);
-router.post("/login", login);
-router.post("/forgotpassword", forgotPassword);
-router.put("/resetpassword/:resetToken", resetPassword);
+router.post("/register", authLimiter, register);
+router.post("/login", authLimiter, login);
+router.post("/forgotpassword", authLimiter, forgotPassword);
+router.put("/resetpassword/:resetToken", authLimiter, resetPassword);
 
 // Include the avatar upload inside the profile update endpoint
 router.put("/profile", protect, upload.single("profilePicture"), updateProfile);

@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minlength: 6,
+      minlength: 8,
       select: false
     },
     dob: {
@@ -25,6 +25,11 @@ const userSchema = new mongoose.Schema(
     profilePictureUrl: {
       type: String,
       default: ""
+    },
+    role: {
+      type: String,
+      enum: ["learner", "admin"],
+      default: "learner"
     },
     resetPasswordToken: String,
     resetPasswordExpire: Date

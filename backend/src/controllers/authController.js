@@ -13,6 +13,26 @@ const generateToken = (userId) => {
   );
 };
 
+// Enforce strong passwords on registration and password reset
+const validateStrongPassword = (password) => {
+  if (!password || password.length < 8) {
+    return "Password must be at least 8 characters long";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "Password must contain at least one uppercase letter";
+  }
+  if (!/[a-z]/.test(password)) {
+    return "Password must contain at least one lowercase letter";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Password must contain at least one number";
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "Password must contain at least one special character";
+  }
+  return null;
+};
+
 // ================= REGISTER =================
 export const register = async (req, res) => {
   try {
@@ -22,6 +42,11 @@ export const register = async (req, res) => {
 
     if (!email || !password || !name) {
       return res.status(400).json({ message: "Name, email and password are required" });
+    }
+
+    const passwordError = validateStrongPassword(password);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     const existingUser = await User.findOne({ email });
@@ -152,6 +177,11 @@ export const resetPassword = async (req, res) => {
 
     if (!user) {
       return res.status(400).json({ message: "Invalid token" });
+    }
+
+    const passwordError = validateStrongPassword(req.body.password);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     // Set new password

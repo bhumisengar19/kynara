@@ -24,11 +24,24 @@ export default function Login() {
     delay: Math.random() * 5
   })), []);
 
+  const passwordChecks = useMemo(() => ([
+    { label: "8+ characters", ok: password.length >= 8 },
+    { label: "Uppercase (A-Z)", ok: /[A-Z]/.test(password) },
+    { label: "Lowercase (a-z)", ok: /[a-z]/.test(password) },
+    { label: "Number (0-9)", ok: /[0-9]/.test(password) },
+    { label: "Special char (!@#$...)", ok: /[^A-Za-z0-9]/.test(password) },
+  ]), [password]);
+
   const handleAuth = async () => {
     if (isForgotPassword) {
       if (!email) { alert("Please enter your email"); return; }
     } else if (isRegister) {
       if (!name || !email || !password) { alert("Please fill all required fields"); return; }
+      const failedCheck = passwordChecks.find((c) => !c.ok);
+      if (failedCheck) {
+        alert(`Please use a strong password (missing: ${failedCheck.label})`);
+        return;
+      }
     } else {
       if (!email || !password) { alert("Fill all fields"); return; }
     }
@@ -177,18 +190,32 @@ export default function Login() {
           </div>
 
           {!isForgotPassword && (
-            <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center">
-                <Lock className="text-slate-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+            <div>
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center">
+                  <Lock className="text-slate-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                </div>
+                <input
+                  type="password"
+                  required
+                  className="w-full pl-14 pr-4 py-4 rounded-2xl bg-slate-100/50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/50 transition-all text-slate-900 dark:text-white text-[15px] placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Secure Access Code (Password)"
+                />
               </div>
-              <input
-                type="password"
-                required
-                className="w-full pl-14 pr-4 py-4 rounded-2xl bg-slate-100/50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/50 transition-all text-slate-900 dark:text-white text-[15px] placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Secure Access Code (Password)"
-              />
+              {isRegister && (
+                <div className="mt-2.5 px-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium">
+                  {passwordChecks.map((check) => (
+                    <span
+                      key={check.label}
+                      className={check.ok ? "text-emerald-500" : "text-slate-400 dark:text-slate-500"}
+                    >
+                      {check.ok ? "✓" : "•"} {check.label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

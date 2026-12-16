@@ -32,3 +32,16 @@ export const protect = async (req, res, next) => {
   console.log("No auth header found for", req.url);
   return res.status(401).json({ message: "Not authorized, no token" });
 };
+
+export const authorizeRole = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Not authorized" });
+    }
+    const userRole = req.user.role || "learner";
+    if (!allowedRoles.includes(userRole)) {
+      return res.status(403).json({ message: "Forbidden: insufficient role permissions" });
+    }
+    next();
+  };
+};
