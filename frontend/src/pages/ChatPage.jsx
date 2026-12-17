@@ -158,7 +158,7 @@ export default function ChatPage() {
             });
 
             clearTimeout(timer);
-            let { reply, newTitle } = res.data;
+            let { reply, newTitle, citations, ragMeta } = res.data;
             
             if (englishMode) {
                 // Parse correction and explanation
@@ -176,7 +176,15 @@ export default function ChatPage() {
                 }
             }
 
-            setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+            setMessages((prev) => [
+                ...prev,
+                {
+                    role: "assistant",
+                    content: reply,
+                    citations: citations || [],
+                    ragFallback: Boolean(ragMeta?.usedFallback),
+                },
+            ]);
 
             if (newTitle) {
                 setChats(prev => prev.map(c => c._id === id ? { ...c, title: newTitle } : c));
@@ -525,6 +533,33 @@ export default function ChatPage() {
                                                 </div>
                                             </a>
                                         ))}
+                                    </div>
+                                )}
+
+                                {msg.role === "assistant" && msg.citations?.length > 0 && (
+                                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-50 mr-1">
+                                            Sources:
+                                        </span>
+                                        {msg.citations.map((cit, idx) => (
+                                            <span
+                                                key={idx}
+                                                className={`text-[11px] px-2.5 py-0.5 rounded-full border ${
+                                                    theme === 'dark'
+                                                        ? 'bg-indigo-500/10 border-indigo-500/25 text-indigo-300'
+                                                        : 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                                                }`}
+                                                title={`Topic: ${cit.topic || 'general'} | Similarity: ${cit.score ?? ''}`}
+                                            >
+                                                {cit.source}{typeof cit.score === 'number' ? ` (${Math.round(cit.score * 100)}%)` : ''}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {msg.role === "assistant" && (!msg.citations || msg.citations.length === 0) && msg.ragFallback && i > 0 && (
+                                    <div className="mt-2 text-[11px] opacity-55 italic">
+                                        General AI response — no matching Kynara reference found.
                                     </div>
                                 )}
 

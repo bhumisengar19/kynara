@@ -320,6 +320,11 @@ export default function LearningHubPage() {
                 <div className="text-base font-bold mt-1">
                   {evalRun.baselineAccuracy}% → <span className="text-emerald-400">{evalRun.ragAccuracy}%</span>
                 </div>
+                {typeof evalRun.ragAvgRubric === "number" && evalRun.ragAvgRubric > 0 && (
+                  <div className="text-[11px] opacity-70 mt-0.5">
+                    Rubric: {evalRun.baselineAvgRubric}/5 → {evalRun.ragAvgRubric}/5
+                  </div>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
                 <div className="opacity-60">Avg Latency (Base → RAG)</div>
@@ -356,6 +361,7 @@ export default function LearningHubPage() {
                     <th className="py-2 pr-3">Level</th>
                     <th className="py-2 pr-3">Baseline</th>
                     <th className="py-2 pr-3">RAG + Agent</th>
+                    <th className="py-2 pr-3">Rubric (B/R)</th>
                     <th className="py-2 pr-3">Retrieval Score</th>
                     <th className="py-2 pr-3">Citations</th>
                     <th className="py-2">Latency (ms)</th>
@@ -376,6 +382,9 @@ export default function LearningHubPage() {
                         <span className={c.ragPassed ? "text-emerald-400" : "text-red-400"}>
                           {c.ragPassed ? "PASS" : "FAIL"}
                         </span>
+                      </td>
+                      <td className="py-2 pr-3">
+                        {c.baselineRubric?.overall ?? "-"} / {c.ragRubric?.overall ?? "-"}
                       </td>
                       <td className="py-2 pr-3">{c.retrievalScore}</td>
                       <td className="py-2 pr-3">{c.citationsCount}</td>

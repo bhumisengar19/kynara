@@ -341,6 +341,44 @@ export default function EnglishPracticePage() {
             completedToday: stored.sentencesToday || 0,
             dailyTarget: stored.dailyTarget || 10
         }));
+
+        // Hydrate authoritative learner stats from backend LearnerProfile
+        api.get("/learner/profile")
+            .then(({ data }) => {
+                if (!data) return;
+                setXp(data.xp ?? 0);
+                setStreak(data.streak ?? 0);
+                if (data.level) setLevel(data.level);
+                setLearningPath(prev => ({
+                    ...prev,
+                    completedToday: data.completedToday ?? prev.completedToday,
+                    dailyTarget: data.dailyGoal ?? prev.dailyTarget,
+                }));
+                if (typeof data.accuracyRate === "number") {
+                    setAnalytics(prev => ({ ...prev, accuracy: data.accuracyRate }));
+                }
+                if (Array.isArray(data.recentMistakes) && data.recentMistakes.length > 0) {
+                    setMistakes(prev => prev.length > 0 ? prev : data.recentMistakes.map((m, idx) => ({
+                        id: `srv_${idx}_${m.timestamp || idx}`,
+                        wrong: m.originalText,
+                        correction: m.correctedText,
+                        explanation: m.explanation || "",
+                        category: m.topic || "Grammar",
+                    })));
+                }
+                const synced = {
+                    ...stored,
+                    xp: data.xp ?? stored.xp ?? 0,
+                    streak: data.streak ?? currentStreak,
+                    sentencesToday: data.completedToday ?? stored.sentencesToday ?? 0,
+                    dailyTarget: data.dailyGoal ?? stored.dailyTarget ?? 10,
+                };
+                localStorage.setItem('kynara_coach_stats_v2', JSON.stringify(synced));
+                checkBadges(synced);
+            })
+            .catch((err) => {
+                console.warn("Could not sync learner profile from backend:", err?.message);
+            });
         
         // Re-check badge earnings
         checkBadges(stored);
@@ -459,7 +497,35 @@ export default function EnglishPracticePage() {
         setTimeout(() => setShowReward(null), 2500);
     };
 
-    const handleSentenceGamify = (isCorrect) => {
+    const syncPracticeEvent = async ({ eventId, xpDelta, isCorrect, mistake = null }) => {
+        try {
+            const { data } = await api.post("/learner/practice-event", {
+                eventId,
+                xpDelta,
+                isCorrect,
+                mistake,
+            });
+            if (data && !data.duplicate) {
+                setXp(data.xp);
+                setStreak(data.streak);
+                if (data.level) setLevel(data.level);
+                setLearningPath(prev => ({ ...prev, completedToday: data.completedToday ?? prev.completedToday }));
+                const stored = JSON.parse(localStorage.getItem('kynara_coach_stats_v2') || '{}');
+                const updated = {
+                    ...stored,
+                    xp: data.xp,
+                    streak: data.streak,
+                    sentencesToday: data.completedToday ?? stored.sentencesToday ?? 0,
+                };
+                localStorage.setItem('kynara_coach_stats_v2', JSON.stringify(updated));
+                checkBadges(updated);
+            }
+        } catch (err) {
+            console.warn("Failed to sync practice event:", err?.message);
+        }
+    };
+
+    const handleSentenceGamify = (isCorrect, mistakePayload = null) => {
         const stored = JSON.parse(localStorage.getItem('kynara_coach_stats_v2') || '{}');
         const newProg = (stored.sentencesToday || 0) + 1;
         stored.sentencesToday = newProg;
@@ -474,13 +540,21 @@ export default function EnglishPracticePage() {
         localStorage.setItem('kynara_coach_stats_v2', JSON.stringify(stored));
         setProgress(newProg);
 
+        const xpDelta = isCorrect ? 10 + (newCombo > 2 ? 5 : 0) : 2;
         if (isCorrect) {
-            awardXP(10 + (newCombo > 2 ? 5 : 0), newCombo > 2 ? `Combo x${newCombo}!` : "Correct");
+            awardXP(xpDelta, newCombo > 2 ? `Combo x${newCombo}!` : "Correct");
         }
 
         if (newProg === 5) {
             awardXP(20, "Daily Goal Met! 🎉");
         }
+
+        syncPracticeEvent({
+            eventId: `coach_${currentChatId || "session"}_${newProg}_${Date.now()}`,
+            xpDelta: newProg === 5 ? xpDelta + 20 : xpDelta,
+            isCorrect,
+            mistake: mistakePayload,
+        });
     };
 
     function incrementUsage() {
@@ -844,7 +918,12 @@ export default function EnglishPracticePage() {
                 };
                 setMistakes(prev => [newMistake, ...prev]);
                 setLastCorrection(newMistake);
-                handleSentenceGamify(false);
+                handleSentenceGamify(false, {
+                    topic: newMistake.category || "grammar",
+                    originalText: text,
+                    correctedText: correctionText,
+                    explanation: newMistake.explanation,
+                });
             } else {
                 setLastCorrection({ correction: "Perfect Delivery! 🔥" });
                 handleSentenceGamify(true);

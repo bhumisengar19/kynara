@@ -58,6 +58,8 @@ async function main() {
       totalCases: evalRun.totalCases,
       baselineAccuracy: evalRun.baselineAccuracy,
       ragAccuracy: evalRun.ragAccuracy,
+      baselineAvgRubric: evalRun.baselineAvgRubric,
+      ragAvgRubric: evalRun.ragAvgRubric,
       baselineAvgLatencyMs: evalRun.baselineAvgLatencyMs,
       ragAvgLatencyMs: evalRun.ragAvgLatencyMs,
       avgRetrievalScore: evalRun.avgRetrievalScore,

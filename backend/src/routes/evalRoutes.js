@@ -1,5 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
+import { evalLimiter } from "../middleware/rateLimiter.js";
 import EvaluationRun from "../models/EvaluationRun.js";
 import { runFullEvaluation } from "../services/evalService.js";
 
@@ -14,7 +15,7 @@ router.get("/latest", protect, async (req, res) => {
   }
 });
 
-router.post("/run", protect, async (req, res) => {
+router.post("/run", protect, evalLimiter, async (req, res) => {
   try {
     const run = await runFullEvaluation(req.user._id);
     res.status(201).json(run);

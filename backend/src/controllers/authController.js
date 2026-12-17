@@ -36,8 +36,6 @@ const validateStrongPassword = (password) => {
 // ================= REGISTER =================
 export const register = async (req, res) => {
   try {
-    console.log("Register body:", req.body);
-
     const { name, email, password, dob } = req.body;
 
     if (!email || !password || !name) {
@@ -83,8 +81,6 @@ export const register = async (req, res) => {
 // ================= LOGIN =================
 export const login = async (req, res) => {
   try {
-    console.log("Login body:", req.body);
-
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -148,13 +144,13 @@ export const forgotPassword = async (req, res) => {
     // Create reset URL
     const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
 
-    // Normally you send an email here. For now, we will return it in response ONLY FOR DEV
-    // In production, send via email service (SendGrid, Mailgun etc.)
+    // Normally you send an email here. In non-production dev mode, return resetUrl for testing.
+    const responsePayload = { success: true, data: "Email sent" };
+    if (process.env.NODE_ENV !== "production") {
+      responsePayload.resetUrl = resetUrl;
+    }
 
-    console.log(`RESET TOKEN: ${resetToken}`);
-    console.log(`RESET URL: ${resetUrl}`);
-
-    res.status(200).json({ success: true, data: "Email sent (check server logs for link)", resetUrl }); // Return URL specifically for dev ease
+    res.status(200).json(responsePayload);
   } catch (error) {
     console.error("Forgot password error:", error);
     res.status(500).json({ message: "Email could not be sent" });

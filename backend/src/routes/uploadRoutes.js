@@ -1,6 +1,7 @@
 import express from "express";
 import multer from "multer";
 import { protect } from "../middleware/authMiddleware.js";
+import { uploadLimiter } from "../middleware/rateLimiter.js";
 import { uploadFile } from "../controllers/uploadController.js";
 
 const router = express.Router();
@@ -12,7 +13,7 @@ const upload = multer({
     limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
-router.post("/", protect, upload.single("file"), uploadFile);
+router.post("/", protect, uploadLimiter, upload.single("file"), uploadFile);
 
 export default router;
 

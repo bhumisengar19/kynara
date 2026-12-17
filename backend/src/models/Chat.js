@@ -11,6 +11,18 @@ const messageSchema = new mongoose.Schema(
         fileType: String,
       },
     ],
+    citations: [
+      {
+        title: String,
+        source: String,
+        topic: String,
+        score: Number,
+      },
+    ],
+    ragFallback: {
+      type: Boolean,
+      default: false,
+    },
   },
   { _id: false }
 );
