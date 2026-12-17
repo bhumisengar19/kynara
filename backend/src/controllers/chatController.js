@@ -353,6 +353,8 @@ export const sendMessage = async (req, res) => {
     chat.messages.push({
       role: "assistant",
       content: reply,
+      citations: agentResult.citations || [],
+      ragFallback: Boolean(agentResult.ragMeta?.usedFallback),
     });
 
     // Update Title if generated (or fallback to first user message snippet)
