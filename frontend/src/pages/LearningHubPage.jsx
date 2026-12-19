@@ -93,7 +93,7 @@ export default function LearningHubPage() {
       a.download = `kynara-learning-data-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       alert("Failed to export learning data");
     }
   };
@@ -104,7 +104,7 @@ export default function LearningHubPage() {
       await api.delete("/learner/history");
       await loadAll();
       alert("Learning history cleared.");
-    } catch (err) {
+    } catch {
       alert("Failed to clear history");
     }
   };

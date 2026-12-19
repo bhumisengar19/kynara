@@ -2,11 +2,10 @@ import { useState } from "react";
 import { NavLink, useNavigate, useLocation, Link } from "react-router-dom";
 import {
     Plus, MessageSquare, Archive, Trash2, RotateCcw,
-    FolderArchive, User, Search, LogOut, Edit2, Check, X, GraduationCap, Brain
+    FolderArchive, User, Search, LogOut, Edit2, Check, X, GraduationCap, Brain, Menu
 } from "lucide-react";
 import { useChatContext } from "../context/ChatContext";
 import { useAuth } from "../context/AuthContext";
-import { motion } from "framer-motion";
 
 import { useTheme } from "../context/ThemeContext";
 
@@ -24,6 +23,7 @@ export default function Sidebar() {
     const [searchTerm, setSearchTerm] = useState("");
     const [editingId, setEditingId] = useState(null);
     const [editTitle, setEditTitle] = useState("");
+    const [mobileOpen, setMobileOpen] = useState(false);
 
     const handleCreateChat = async () => {
         const newId = await createChat();
@@ -57,9 +57,32 @@ export default function Sidebar() {
     );
 
     return (
-        <div className={`w-[260px] flex flex-col relative z-30 transition-all hidden md:flex h-full shrink-0 border-r ${theme === 'dark'
-            ? 'bg-[#0a0a0b]/80 backdrop-blur-3xl border-white/[0.05]'
-            : 'bg-[#f7f7f9]/80 backdrop-blur-3xl border-black/[0.05]'
+        <>
+            {/* Mobile Drawer Trigger */}
+            <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation menu"
+                className={`md:hidden fixed top-3.5 left-3.5 z-40 p-2 rounded-xl border backdrop-blur-md transition ${theme === 'dark'
+                    ? 'bg-[#0a0a0b]/85 border-white/10 text-white'
+                    : 'bg-white/90 border-black/10 text-gray-900 shadow-sm'
+                }`}
+            >
+                <Menu size={18} />
+            </button>
+
+            {mobileOpen && (
+                <div
+                    onClick={() => setMobileOpen(false)}
+                    className="md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs"
+                />
+            )}
+
+            <div className={`w-[260px] flex-col z-50 transition-all h-full shrink-0 border-r ${
+                mobileOpen ? 'fixed inset-y-0 left-0 flex' : 'hidden md:flex relative'
+            } ${theme === 'dark'
+                ? 'bg-[#0a0a0b]/95 md:bg-[#0a0a0b]/80 backdrop-blur-3xl border-white/[0.05]'
+                : 'bg-[#f7f7f9]/95 md:bg-[#f7f7f9]/80 backdrop-blur-3xl border-black/[0.05]'
             }`}>
             {/* HEADER */}
             <div className="p-4 px-5">
@@ -249,5 +272,6 @@ export default function Sidebar() {
                 </div>
             </div>
         </div>
+        </>
     );
 }

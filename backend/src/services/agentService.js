@@ -1,6 +1,7 @@
 import { generateGeminiWithTools } from "../utils/gemini.js";
 import { AGENT_FUNCTION_DECLARATIONS, executeAgentTool } from "./agentTools.js";
 import { retrieveRelevantChunks, formatCitations } from "./ragService.js";
+import logger from "../utils/logger.js";
 import {
   sanitizeInput,
   detectPromptInjection,
@@ -37,7 +38,7 @@ export const runLearningAgent = async ({
       preRetrieval = await retrieveRelevantChunks(cleanMessage, { topK: 4, minScore: 0.65 });
       retrievedChunksAccumulator.push(...preRetrieval.chunks);
     } catch (err) {
-      console.error("[RAG] Pre-retrieval error (continuing gracefully):", err.message);
+      logger.error({ errMessage: err.message }, "rag_retrieval_failed");
     }
   }
 
@@ -115,6 +116,7 @@ ${systemInstructions ? `Mode Instructions:\n${systemInstructions}` : ""}`;
       } catch (err) {
         success = false;
         result = { error: err.message };
+        logger.error({ tool: call.name, errMessage: err.message }, "agent_tool_execution_failed");
       }
 
       toolTrace.push({

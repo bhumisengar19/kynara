@@ -1,9 +1,9 @@
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, ContactShadows } from '@react-three/drei';
 import { AvatarModel } from './FloatingAvatar';
 import { Mic, Volume2, VolumeX, MessageSquare, CheckCircle, GraduationCap } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 
 export default function AvatarPanel({ 
@@ -18,14 +18,7 @@ export default function AvatarPanel({
   subtitle,
   feedback
 }) {
-  const [mounted, setMounted] = useState(false);
   const { theme } = useTheme();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
 
   const topics = [
     "Introduce yourself",

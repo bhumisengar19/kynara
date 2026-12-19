@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:5005/api",
+    baseURL: import.meta.env.VITE_API_URL || "http://localhost:5005/api",
 });
 
 // Add a request interceptor to include the token
@@ -26,6 +26,7 @@ api.interceptors.response.use(
             console.warn("Unauthorized! Clearing token...");
             localStorage.removeItem("token");
             localStorage.removeItem("user");
+            window.dispatchEvent(new Event("kynara:unauthorized"));
             // Only redirect if not already on the login page
             if (window.location.pathname !== "/") {
                 window.location.href = "/";

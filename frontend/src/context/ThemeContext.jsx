@@ -1,4 +1,5 @@
 
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 const ThemeContext = createContext();
@@ -14,7 +15,7 @@ export const ThemeProvider = ({ children }) => {
         const body = window.document.body;
 
         // Remove all previous theme classes
-        body.classList.remove('theme-glass', 'theme-dark');
+        body.classList.remove('theme-glass', 'theme-dark', 'theme-light');
         root.classList.remove('dark');
 
         // Apply new theme

@@ -1,32 +1,31 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
+const generateParticles = (count) => {
+    const temp = [];
+    for (let i = 0; i < count; i++) {
+        temp.push({
+            t: Math.random() * 100,
+            factor: 10 + Math.random() * 50,
+            speed: 0.005 + Math.random() / 500,
+            xFactor: -100 + Math.random() * 200,
+            yFactor: -100 + Math.random() * 200,
+            zFactor: -100 + Math.random() * 200,
+        });
+    }
+    return temp;
+};
+
 function Particles({ count = 800 }) {
     const mesh = useRef();
-
-    const particles = useMemo(() => {
-        const temp = [];
-        for (let i = 0; i < count; i++) {
-            const t = Math.random() * 100;
-            const factor = 10 + Math.random() * 50;
-            const speed = 0.005 + Math.random() / 500;
-            const xFactor = -100 + Math.random() * 200;
-            const yFactor = -100 + Math.random() * 200;
-            const zFactor = -100 + Math.random() * 200;
-            temp.push({ t, factor, speed, xFactor, yFactor, zFactor });
-        }
-        return temp;
-    }, [count]);
-
+    const [particles] = useState(() => generateParticles(count));
     const dummy = useMemo(() => new THREE.Object3D(), []);
 
-    useFrame((state) => {
+    useFrame(() => {
         particles.forEach((particle, i) => {
-            let { t, factor, speed, xFactor, yFactor, zFactor } = particle;
-            t = particle.t += speed;
-            const a = Math.cos(t) + Math.sin(t * 1) / 10;
-            const b = Math.sin(t) + Math.cos(t * 2) / 10;
+            const { factor, speed, xFactor, yFactor, zFactor } = particle;
+            const t = (particle.t += speed);
             const s = Math.cos(t) * 0.5 + 0.5;
 
             dummy.position.set(

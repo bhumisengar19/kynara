@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useState, useEffect, useContext } from "react";
 import api from "../api/axios";
 
@@ -34,6 +35,15 @@ export const AuthProvider = ({ children }) => {
             setLoading(false);
         }
     }, [token]);
+
+    useEffect(() => {
+        const handleUnauthorized = () => {
+            setToken(null);
+            setUser(null);
+        };
+        window.addEventListener("kynara:unauthorized", handleUnauthorized);
+        return () => window.removeEventListener("kynara:unauthorized", handleUnauthorized);
+    }, []);
 
     const login = async (email, password) => {
         try {
@@ -76,6 +86,8 @@ export const AuthProvider = ({ children }) => {
     const logout = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
+        localStorage.removeItem("kynara_coach_stats_v2");
+        localStorage.removeItem("kynara_coach_pro_v1");
         setToken(null);
         setUser(null);
     };

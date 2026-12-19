@@ -1,9 +1,9 @@
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, ContactShadows } from '@react-three/drei';
 import { AvatarModel } from './FloatingAvatar';
 import { Mic, Volume2, VolumeX, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 export default function FloatAvatarContainer({ 
   isSpeaking, 
@@ -14,17 +14,8 @@ export default function FloatAvatarContainer({
   toggleVoice,
   setVisible
 }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // Avoid SSR hydration issues if this is nextjs, but beneficial for Vite too.
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
-
   return (
-    <motion.div 
+    <Motion.div 
       initial={{ opacity: 0, y: 50, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 50, scale: 0.9 }}
@@ -108,6 +99,6 @@ export default function FloatAvatarContainer({
             </span>
          </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

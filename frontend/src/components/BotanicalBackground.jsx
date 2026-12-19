@@ -1,16 +1,26 @@
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 
-const Particle = ({ top, left, delay, size }) => (
-    <motion.div
+const BOTANICAL_PARTICLES = Array.from({ length: 25 }).map((_, idx) => ({
+    id: idx,
+    top: Math.random() * 100,
+    left: Math.random() * 100,
+    delay: Math.random() * 10,
+    duration: 5 + Math.random() * 5,
+    xOffset: Math.random() * 20 - 10,
+    size: Math.random() * 4 + 2
+}));
+
+const Particle = ({ top, left, delay, duration, xOffset, size }) => (
+    <Motion.div
         initial={{ opacity: 0, scale: 0 }}
         animate={{
             opacity: [0, 0.4, 0],
             scale: [0, 1, 0.5],
             y: [0, -40, -80],
-            x: [0, Math.random() * 20 - 10, 0]
+            x: [0, xOffset, 0]
         }}
         transition={{
-            duration: 5 + Math.random() * 5,
+            duration,
             repeat: Infinity,
             delay,
             ease: "easeInOut"
@@ -21,7 +31,7 @@ const Particle = ({ top, left, delay, size }) => (
 );
 
 const LightBeam = ({ left, delay, duration, width, opacity }) => (
-    <motion.div
+    <Motion.div
         initial={{ skewX: -20, opacity: 0 }}
         animate={{
             opacity: [0, opacity, 0],
@@ -35,7 +45,7 @@ const LightBeam = ({ left, delay, duration, width, opacity }) => (
 
 const Flower = ({ type, color, top, left, delay, rotation, size = 60 }) => {
     return (
-        <motion.div
+        <Motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{
                 y: [-15, 15, -15],
@@ -48,7 +58,7 @@ const Flower = ({ type, color, top, left, delay, rotation, size = 60 }) => {
                 ]
             }}
             transition={{
-                duration: 10 + Math.random() * 5,
+                duration: 10 + (delay % 5),
                 repeat: Infinity,
                 delay,
                 ease: "easeInOut"
@@ -75,7 +85,7 @@ const Flower = ({ type, color, top, left, delay, rotation, size = 60 }) => {
                     </g>
                 )}
             </svg>
-        </motion.div>
+        </Motion.div>
     );
 };
 
@@ -90,12 +100,7 @@ export default function BotanicalBackground() {
         { type: 'leaf', color: '#B2FFD8', top: 30, left: 92, delay: 6, rotation: -10, size: 40 },
     ];
 
-    const particles = Array.from({ length: 25 }).map((_, i) => ({
-        top: Math.random() * 100,
-        left: Math.random() * 100,
-        delay: Math.random() * 10,
-        size: Math.random() * 4 + 2
-    }));
+    const particles = BOTANICAL_PARTICLES;
 
     return (
         <div className="fixed inset-0 z-0 bg-kynaraLight-bg overflow-hidden pointer-events-none">
@@ -108,7 +113,7 @@ export default function BotanicalBackground() {
             <LightBeam left={85} delay={8} duration={18} width={250} opacity={0.25} />
 
             {/* Breathing Gradients */}
-            <motion.div
+            <Motion.div
                 animate={{
                     scale: [1, 1.3, 1],
                     opacity: [0.4, 0.7, 0.4]
@@ -116,7 +121,7 @@ export default function BotanicalBackground() {
                 transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute top-[-30%] right-[-15%] w-[120%] h-[120%] bg-gradient-radial from-kynaraLight-pink/30 to-transparent blur-[100px] pointer-events-none"
             />
-            <motion.div
+            <Motion.div
                 animate={{
                     scale: [1.3, 1, 1.3],
                     opacity: [0.3, 0.6, 0.3]
@@ -136,7 +141,7 @@ export default function BotanicalBackground() {
             ))}
 
             {/* Soft Radiant Sun/Glow */}
-            <motion.div
+            <Motion.div
                 animate={{
                     scale: [1, 1.1, 1],
                     opacity: [0.3, 0.5, 0.3]

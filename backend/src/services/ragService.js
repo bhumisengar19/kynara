@@ -2,6 +2,7 @@ import crypto from "crypto";
 import KnowledgeChunk from "../models/KnowledgeChunk.js";
 import { KNOWLEDGE_BASE_DOCS } from "../data/knowledgeBase.js";
 import { generateEmbedding } from "../utils/gemini.js";
+import logger from "../utils/logger.js";
 
 const queryEmbeddingCache = new Map();
 const CACHE_TTL_MS = 10 * 60 * 1000;

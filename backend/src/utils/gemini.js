@@ -1,5 +1,6 @@
 import fetch from "node-fetch";
 import dotenv from "dotenv";
+import logger from "./logger.js";
 
 dotenv.config();
 
@@ -64,7 +65,7 @@ export const generateGeminiResponse = async (prompt, options = {}) => {
     );
 
     if (!ok) {
-      console.error("GEMINI API ERROR:", JSON.stringify(data, null, 2));
+      logger.error({ model, status: data?.error?.code, message: data?.error?.message }, "gemini_api_error");
       throw new Error(data.error?.message || "Gemini API failed");
     }
 

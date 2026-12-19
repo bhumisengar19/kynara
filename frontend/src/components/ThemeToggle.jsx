@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { Sun, Moon } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const ThemeToggle = () => {
     const { theme, setTheme } = useTheme();
@@ -29,7 +29,7 @@ const ThemeToggle = () => {
                         aria-label={`Switch to ${t.label} mode`}
                     >
                         {isActive && (
-                            <motion.div
+                            <Motion.div
                                 layoutId="activeTheme"
                                 className={`absolute inset-0 rounded-full shadow-inner ${theme === 'dark' ? 'bg-white/10' : 'bg-white/80'
                                     }`}

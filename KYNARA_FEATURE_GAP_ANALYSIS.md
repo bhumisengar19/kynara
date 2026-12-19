@@ -1,50 +1,19 @@
-# Kynara.ai — Feature-Wise Gap Analysis (Updated After Phase 1 Implementation)
+# Kynara.ai — Feature-Wise Gap Analysis (Milestone 2 Update)
 
-> **Status Legend:** `Already implemented` | `Partially implemented` | `Not implemented` | `Needs verification`
+> **Legend:** `Implemented & Tested` | `Implemented (Needs Live/Browser Verification)` | `Partially Implemented` | `Not Implemented`
 
----
-
-## 1. Core Platform & Authentication
-
-| Feature | Status | Evidence in Codebase | Notes / Gaps |
+| Feature | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| User registration & login | Already implemented | `authController.js` (`register`, `login`), `User.js`, `Login.jsx` | Uses `bcryptjs` (`genSalt(10)` + `hash`) and JWT (`7d` expiry). Sensitive `req.body` logging removed. |
-| Strong password enforcement | Already implemented | `authController.js` (`validateStrongPassword`), `User.js` (`minlength: 8`), `Login.jsx` (`passwordChecks`) | Enforced on register & password reset (8+ chars, upper, lower, digit, special char). |
-| Password reset flow | Partially implemented | `authController.js` (`forgotPassword`, `resetPassword`), `Login.jsx` | `resetUrl` gated behind `NODE_ENV !== "production"`; no SMTP/email service wired; no `/reset-password/:resetToken` route in `App.jsx`. |
-| Role-based access control (RBAC) | Already implemented | `User.js` (`role: ['learner', 'admin']`), `authMiddleware.js` (`authorizeRole`) | Applied on `POST /api/learner/knowledge/reindex` (verified `403` for learners). |
-| Profile update & avatar upload | Already implemented | `authRoutes.js`, `authController.js` (`updateProfile`), `UserProfile.jsx` | Stores avatar in `backend/uploads/` served via `/uploads`. |
-
----
-
-## 2. Chat, RAG & Citation Visibility
-
-| Feature | Status | Evidence in Codebase | Notes / Gaps |
-| --- | --- | --- | --- |
-| Multi-turn chat & thread management | Already implemented | `chatController.js`, `Chat.js`, `ChatPage.jsx` | Scoped by `user: req.user._id`. Auto-generates thread title on first user message. |
-| Document attachment parsing | Already implemented | `uploadController.js`, `fileExtractor.js` | Supports `.pdf`, `.docx`, `.csv`, `.txt`/`.js`/`.json`. |
-| RAG knowledge base, chunking & vector search | Already implemented | `data/knowledgeBase.js`, `KnowledgeChunk.js`, `services/ragService.js` | 11 docs → 25 chunks (`420/80`), `gemini-embedding-001`, cosine similarity (`minScore: 0.65`). |
-| Chat RAG citation visibility & fallback | Already implemented | `Chat.js`, `chatController.js`, `ChatPage.jsx` | Persists `citations` & `ragFallback` on messages; renders source pills or fallback badge beneath assistant replies. |
-| Dedicated external vector DB / HNSW index | Not implemented | — | Currently linear scan in Node.js over MongoDB docs; sufficient up to ~10k chunks. |
-
----
-
-## 3. AI Agents, Personalization & Speech
-
-| Feature | Status | Evidence in Codebase | Notes / Gaps |
-| --- | --- | --- | --- |
-| Gemini function calling & bounded agent | Already implemented | `agentTools.js`, `agentService.js` | 5 validated, user-scoped tools (`MAX_TOOL_STEPS = 4`), `100%` tool-calling success in eval. |
-| Server-side learner profile & adaptive quizzes | Already implemented | `LearnerProfile.js`, `learnerService.js`, `learnerController.js`, `LearningHubPage.jsx` | Tracks XP, streak, daily goal, `weakTopics`, `recentMistakes`, `processedEventIds` idempotency. |
-| Unified `EnglishPracticePage` ↔ Backend sync | Already implemented | `frontend/src/pages/EnglishPracticePage.jsx` | Hydrates from `GET /api/learner/profile` on mount and syncs XP, streaks, and mistakes via `POST /api/learner/practice-event`. |
-| Browser Speech-to-Text & Text-to-Speech | Partially implemented | `ChatPage.jsx`, `EnglishPracticePage.jsx` | Uses browser Web Speech API; no server-side Whisper/TTS fallback. |
-
----
-
-## 4. Evaluation, Security & Operations
-
-| Feature | Status | Evidence in Codebase | Notes / Gaps |
-| --- | --- | --- | --- |
-| Expanded evaluation dataset | Already implemented | `backend/src/data/evalDataset.js` | 10 cases (`eval-01`..`eval-10`) across beginner/intermediate/advanced, tool-calling, traps, injection. |
-| Semantic rubric + keyword evaluation | Already implemented | `backend/src/services/evalService.js` (`gradeWithRubric`), `EvaluationRun.js`, `LearningHubPage.jsx` | Grades correctness, relevance, faithfulness, and grounding (1–5) alongside keyword checks & latency. |
-| Rate limiting | Already implemented | `rateLimiter.js`, `authRoutes.js`, `chatRoutes.js`, `learnerRoutes.js`, `evalRoutes.js`, `uploadRoutes.js` | `authLimiter` (25/15m), `limiter` (100/15m), `evalLimiter` (5/15m), `uploadLimiter` (30/15m). |
-| Prompt-injection & privacy controls | Already implemented | `utils/security.js`, `learnerController.js` (`exportLearnerData`, `clearLearnerHistory`) | Sanitization, `<untrusted_*>` isolation, PII exclusion, export & delete history. |
-| Automated unit/integration test suite (Vitest/Jest) & Docker/CI | Not implemented | — | `verifyAndEval.js` runs CLI E2E checks; formal CI test suite & Dockerfile pending for next milestone. |
+| User registration, login, `bcryptjs` & JWT | Implemented & Tested | `authController.js`, `User.js`, `tests/auth.security.test.js` | Verified strong password rules, duplicate email rejection, JWT verification. |
+| Complete password reset + Nodemailer + UI | Implemented & Tested | `authController.js`, `emailService.js`, `ResetPasswordPage.jsx`, `LoginAndReset.test.jsx` | Hashed tokens, 15m expiry, single-use invalidation, no enumeration, SMTP support. |
+| RBAC (`learner` / `admin`) & rate limiting | Implemented & Tested | `authMiddleware.js`, `rateLimiter.js`, `tests/auth.security.test.js` | Applied on `/api/auth/*`, `/api/chat`, `/api/learner/practice-event`, `/api/eval/run`, `/api/upload`. |
+| Pino structured logging & error middleware | Implemented & Tested | `utils/logger.js`, `middleware/errorMiddleware.js`, `app.js` | Redacts passwords/tokens/keys, adds `X-Request-Id`, hides stack traces in prod. |
+| RAG pipeline, chunking, embeddings & fallback | Implemented & Tested | `ragService.js`, `knowledgeBase.js`, `tests/rag.test.js` | Tested with mocked embeddings and verified live (`25` chunks, `0.766` avg sim). |
+| Chat citations & fallback UI | Implemented & Tested | `Chat.js`, `chatController.js`, `ChatPage.jsx`, `ChatPage.test.jsx` | Persisted on messages and rendered as source pills or fallback badge. |
+| Gemini function-calling agent & tools | Implemented & Tested | `agentService.js`, `agentTools.js`, `tests/agent.learner.chat.test.js` | Tested argument validation, `MAX_TOOL_STEPS = 4`, user isolation, error handling. |
+| Unified LearnerProfile & Adaptive Quiz | Implemented & Tested | `learnerService.js`, `LearningHubPage.jsx`, `EnglishPracticePage.jsx`, `LearningHubPage.test.jsx`, `EnglishPracticeStats.test.jsx` | Synced via `/api/learner/profile` and idempotent `/api/learner/practice-event`. |
+| Evaluation framework (keyword + rubric) | Implemented (Needs Live/Browser Verification) | `evalService.js`, `evalDataset.js`, `verifyAndEval.js` | Live 10-case run passed (`80% -> 90%` keyword, `4.9 -> 5.0` rubric). |
+| Dockerization (`Dockerfile`, `docker-compose.yml`) | Implemented (Needs Live/Browser Verification) | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` | `docker compose config --quiet` passed; runtime container test depends on Docker Desktop daemon. |
+| CI/CD GitHub Actions | Implemented (Needs Live/Browser Verification) | `.github/workflows/ci.yml` | Runs backend tests, frontend tests, lint, and Vite build on push/PR. |
+| Web Speech STT/TTS | Partially Implemented | `ChatPage.jsx`, `EnglishPracticePage.jsx` | Browser-dependent Web Speech API; no Whisper/Cloud TTS fallback. |
+| Pre-existing ESLint cleanup in legacy 3D files | Not Implemented | `Background3D.jsx`, `AvatarPanel.jsx`, `ProjectsPage.jsx` | 90+ pre-existing lint errors in legacy components (`continue-on-error: true` in CI). |

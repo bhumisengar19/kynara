@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "./components/ThemeToggle";
 import { useAuth } from "./context/AuthContext";
 import Background3D from "./components/Background3D";
@@ -50,14 +50,17 @@ export default function Login() {
 
     try {
       if (isForgotPassword) {
-        const res = await fetch("http://localhost:5005/api/auth/forgotpassword", {
+        const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5005/api";
+        const res = await fetch(`${apiBase}/auth/forgotpassword`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message);
-        alert(`Password reset link sent! Check server console (Simulated Email):\n${data.resetUrl}`);
+        alert(data.resetUrl
+          ? `Password reset link sent (Dev preview):\n${data.resetUrl}`
+          : data.data || "If an account with that email exists, a password reset link has been sent.");
         setIsForgotPassword(false);
         setLoading(false);
         return;
@@ -90,7 +93,7 @@ export default function Login() {
         
         {/* Particle Overlay */}
         {particles.map((p) => (
-          <motion.div
+          <Motion.div
             key={p.id}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ 
@@ -116,7 +119,7 @@ export default function Login() {
         <ThemeToggle />
       </div>
 
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.8, ease: "circOut" }}
@@ -126,7 +129,7 @@ export default function Login() {
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-indigo-500/20 blur-[60px] pointer-events-none" />
         
         <div className="flex flex-col items-center mb-12 text-center relative">
-          <motion.div
+          <Motion.div
             whileHover={{ scale: 1.1, rotate: 5 }}
             transition={{ type: "spring", stiffness: 400, damping: 10 }}
             className="w-20 h-20 bg-gradient-to-tr from-indigo-600 to-purple-600 p-[2px] rounded-3xl shadow-[0_10px_30px_rgba(79,70,229,0.3)] mb-8 group"
@@ -135,9 +138,9 @@ export default function Login() {
               <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <Cpu size={32} className="text-indigo-600 dark:text-indigo-400 drop-shadow-sm" />
             </div>
-          </motion.div>
+          </Motion.div>
 
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -148,13 +151,13 @@ export default function Login() {
             <p className="text-slate-500 dark:text-slate-400 text-[13px] font-bold uppercase tracking-[0.2em] opacity-60">
               {isForgotPassword ? "Neural Recovery" : isRegister ? "Initialize Sequence" : "AESTHETIC INTELLIGENCE"}
             </p>
-          </motion.div>
+          </Motion.div>
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); handleAuth(); }} className="space-y-5">
           <AnimatePresence mode="wait">
             {isRegister && (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
@@ -171,7 +174,7 @@ export default function Login() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Identify Yourself (Full Name)"
                 />
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
 
@@ -221,7 +224,7 @@ export default function Login() {
 
           <AnimatePresence>
             {isRegister && (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
@@ -237,7 +240,7 @@ export default function Login() {
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                 />
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
 
@@ -295,7 +298,7 @@ export default function Login() {
             <Sparkles size={14} className="hover:text-indigo-500 transition-colors pointer-events-auto cursor-pointer" />
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     </div>
   );
 }

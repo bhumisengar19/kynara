@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useState, useEffect, useContext } from "react";
 import api from "../api/axios";
 import { useAuth } from "./AuthContext";
@@ -24,22 +25,24 @@ export const ChatProvider = ({ children }) => {
         }
     };
 
-    const fetchArchivedChats = async () => {
-        if (!token) return;
-        try {
-            const res = await api.get("/chat/archived");
-            setArchivedChats(res.data);
-        } catch (err) {
-            console.error("Failed to fetch archived chats", err);
-        }
-    };
-
     // Initial Fetch
     useEffect(() => {
-        if (token) {
-            fetchChats();
-            if (showArchived) fetchArchivedChats();
-        }
+        if (!token) return;
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const res = await api.get("/chat/all");
+                if (!cancelled) setChats(res.data);
+                if (showArchived) {
+                    const archRes = await api.get("/chat/archived");
+                    if (!cancelled) setArchivedChats(archRes.data);
+                }
+            } catch (err) {
+                console.error("Failed to fetch chats", err);
+            }
+        };
+        load();
+        return () => { cancelled = true; };
     }, [token, showArchived]);
 
     // Actions
@@ -109,7 +112,7 @@ export const ChatProvider = ({ children }) => {
 
     const renameChat = async (chatId, newTitle) => {
         try {
-            const res = await api.put(`/chat/rename/${chatId}`, { title: newTitle });
+            await api.put(`/chat/rename/${chatId}`, { title: newTitle });
             // Use newTitle explicitly in case backend returns Old document despite {new: true}
             setChats((prev) => prev.map((c) => (c._id === chatId ? { ...c, title: newTitle } : c)));
             setArchivedChats((prev) => prev.map((c) => (c._id === chatId ? { ...c, title: newTitle } : c)));

@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { sendPasswordResetEmail } from "../utils/emailService.js";
+import logger from "../utils/logger.js";
 
 // 🔐 Generate JWT
 const generateToken = (userId) => {
@@ -118,52 +120,67 @@ export const login = async (req, res) => {
 
 // ================= FORGOT PASSWORD =================
 export const forgotPassword = async (req, res) => {
-  const { email } = req.body;
+  const { email } = req.body || {};
+  if (!email || typeof email !== "string") {
+    return res.status(400).json({ message: "Email is required" });
+  }
+
+  const genericMessage = "If an account with that email exists, a password reset link has been sent.";
 
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.trim() });
 
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      // Prevent account enumeration with identical 200 response
+      return res.status(200).json({ success: true, data: genericMessage });
     }
 
-    // Generate token
-    const resetToken = crypto.randomBytes(20).toString("hex");
-
-    // Hash token and set to resetPasswordToken field
+    // Generate cryptographically secure token and store only its SHA-256 hash
+    const resetToken = crypto.randomBytes(32).toString("hex");
     user.resetPasswordToken = crypto
       .createHash("sha256")
       .update(resetToken)
       .digest("hex");
-
-    // Set expire
-    user.resetPasswordExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
+    user.resetPasswordExpire = Date.now() + 15 * 60 * 1000; // 15 minutes
 
     await user.save();
 
-    // Create reset URL
-    const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
-    // Normally you send an email here. In non-production dev mode, return resetUrl for testing.
-    const responsePayload = { success: true, data: "Email sent" };
-    if (process.env.NODE_ENV !== "production") {
+    try {
+      await sendPasswordResetEmail({ to: user.email, resetUrl });
+    } catch (emailErr) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save();
+      logger.error({ errMessage: emailErr.message }, "forgot_password_email_failed");
+      return res.status(500).json({ message: "Email could not be sent" });
+    }
+
+    const responsePayload = { success: true, data: genericMessage };
+    if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test") {
       responsePayload.resetUrl = resetUrl;
     }
 
-    res.status(200).json(responsePayload);
+    return res.status(200).json(responsePayload);
   } catch (error) {
-    console.error("Forgot password error:", error);
-    res.status(500).json({ message: "Email could not be sent" });
+    logger.error({ errMessage: error.message }, "forgot_password_error");
+    return res.status(500).json({ message: "Email could not be sent" });
   }
 };
 
 // ================= RESET PASSWORD =================
 export const resetPassword = async (req, res) => {
   try {
-    // Get hashed token
+    const rawToken = req.params.resetToken;
+    if (!rawToken || typeof rawToken !== "string") {
+      return res.status(400).json({ message: "Invalid or expired reset token" });
+    }
+
     const resetPasswordToken = crypto
       .createHash("sha256")
-      .update(req.params.resetToken)
+      .update(rawToken)
       .digest("hex");
 
     const user = await User.findOne({
@@ -172,15 +189,15 @@ export const resetPassword = async (req, res) => {
     });
 
     if (!user) {
-      return res.status(400).json({ message: "Invalid token" });
+      return res.status(400).json({ message: "Invalid or expired reset token" });
     }
 
-    const passwordError = validateStrongPassword(req.body.password);
+    const passwordError = validateStrongPassword(req.body?.password);
     if (passwordError) {
       return res.status(400).json({ message: passwordError });
     }
 
-    // Set new password
+    // Set new password (hashed by User pre-save hook) and invalidate token
     user.password = req.body.password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
@@ -189,7 +206,7 @@ export const resetPassword = async (req, res) => {
 
     const token = generateToken(user._id);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       token,
       user: {
@@ -201,7 +218,8 @@ export const resetPassword = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    logger.error({ errMessage: error.message }, "reset_password_error");
+    return res.status(500).json({ message: "Server error" });
   }
 };
 

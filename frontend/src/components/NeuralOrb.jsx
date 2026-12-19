@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Sphere, MeshDistortMaterial, MeshWobbleMaterial } from '@react-three/drei';
 import * as THREE from 'three';
@@ -45,22 +45,24 @@ function Orb() {
     );
 }
 
+const createRingConfig = (index) => {
+    const colors = ['#8b5cf6', '#3b82f6', '#0ea5e9', '#6366f1'];
+    return {
+        speed: 0.2 + Math.random() * 0.5,
+        axis: new THREE.Vector3(
+            Math.random() - 0.5,
+            Math.random() - 0.5,
+            Math.random() - 0.5
+        ).normalize(),
+        color: colors[index % colors.length],
+        radius: 1.5 + Math.random() * 0.8,
+        tube: 0.01 + Math.random() * 0.02,
+    };
+};
+
 function Ring({ index }) {
     const ref = useRef();
-    const speed = useMemo(() => 0.2 + Math.random() * 0.5, []);
-    const axis = useMemo(() => new THREE.Vector3(
-        Math.random() - 0.5,
-        Math.random() - 0.5,
-        Math.random() - 0.5
-    ).normalize(), []);
-
-    const color = useMemo(() => {
-        const colors = ['#8b5cf6', '#3b82f6', '#0ea5e9', '#6366f1'];
-        return colors[index % colors.length];
-    }, [index]);
-
-    const radius = useMemo(() => 1.5 + Math.random() * 0.8, []);
-    const tube = useMemo(() => 0.01 + Math.random() * 0.02, []);
+    const [{ speed, axis, color, radius, tube }] = React.useState(() => createRingConfig(index));
 
     useFrame((state) => {
         const t = state.clock.getElapsedTime() * speed;

@@ -1,16 +1,33 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Canvas } from '@react-three/fiber';
 import { Environment, ContactShadows, PerspectiveCamera } from '@react-three/drei';
 import { Mic, MicOff, Volume2, Trophy, AlertCircle, BookOpen, ArrowLeft, History, Zap, Award, Star, Download, Linkedin, Share2, X, ChevronRight, CheckCircle2, Lock, Settings, Briefcase, ShoppingBag, Plane, Coffee, Users, Target, BarChart3, Brain, Sparkles, RefreshCcw, Stethoscope, Utensils, Timer, Shield, Swords, FileText, Layout, GraduationCap, Gamepad2, BookMarked, MessageSquarePlus, Lightbulb, Languages, Repeat, Map, Keyboard, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AvatarModel } from '../components/FloatingAvatar';
-import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
-import confetti from 'canvas-confetti';
-import { useSearchParams } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
+
+let notifSeq = 0;
+const nextNotifId = () => ++notifSeq;
+const currentTimestamp = () => Date.now();
+const pickRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+const ATMOSPHERIC_PARTICLES = Array.from({ length: 40 }).map((_, i) => ({
+    id: i,
+    x: Math.random() * 100 + "%",
+    y: Math.random() * 100 + "%",
+    opacity: Math.random() * 0.5,
+    targetX: Math.random() * 100 + "%",
+    duration: 20 + Math.random() * 20
+}));
+
+const COGNITIVE_GLOWS = Array.from({ length: 8 }).map((_, i) => ({
+    id: i,
+    height: Math.random() * 60 + 10,
+    duration: 0.3 + Math.random() * 0.4
+}));
 
 // Badge Definitions (Global Registry)
 const ALL_BADGES = [
@@ -21,7 +38,6 @@ const ALL_BADGES = [
 ];
 
 export default function EnglishPracticePage() {
-    const { user } = useAuth();
     const { theme } = useTheme();
     const navigate = useNavigate();
 
@@ -34,7 +50,7 @@ export default function EnglishPracticePage() {
     const [currentChatId, setCurrentChatId] = useState(null);
     const [lastCorrection, setLastCorrection] = useState(null);
     const [dailyLimitReached, setDailyLimitReached] = useState(false);
-    const [usageCount, setUsageCount] = useState(0);
+    const [, setUsageCount] = useState(0);
     
     // Gamification State
     const [xp, setXp] = useState(0);
@@ -92,11 +108,9 @@ export default function EnglishPracticePage() {
     // ADVANCED HUMAN-LIKE INTERACTION STATES
     const [isSurvivalMode, setIsSurvivalMode] = useState(false);
     const [survivalLives, setSurvivalLives] = useState(3);
-    const [speakingTimer, setSpeakingTimer] = useState(0); 
-    const [isContinuousMode, setIsContinuousMode] = useState(false);
     const [thinkingState, setThinkingState] = useState(null); // 'analyzing', 'formulating', 'reacting'
     const [dailyPrompt, setDailyPrompt] = useState("");
-    const [thinkBeforeSpeak, setThinkBeforeSpeak] = useState(false);
+    const [thinkBeforeSpeak] = useState(false);
     const [countdown, setCountdown] = useState(0);
     
     // ADVANCED ADAPTIVE & IQ STATES
@@ -106,14 +120,14 @@ export default function EnglishPracticePage() {
         style: "Casual", 
         focusArea: "Grammar" 
     });
-    const [isMultiPerson, setIsMultiPerson] = useState(false);
+    const [isMultiPerson] = useState(false);
     const [sayItDifferently, setSayItDifferently] = useState(false);
 
     const [preSpeakingTip, setPreSpeakingTip] = useState(null);
     const [difficultyLevel, setDifficultyLevel] = useState(1); // 1-5 Scale
     const [showTypeInput, setShowTypeInput] = useState(false);
     const [typeInputValue, setTypeInputValue] = useState("");
-    const [repeatedMistakes, setRepeatedMistakes] = useState({});
+    const [, setRepeatedMistakes] = useState({});
 
     // GAME HUB STATES
     const [activeGame, setActiveGame] = useState(null); // 'scramble', 'blanks'
@@ -130,30 +144,14 @@ export default function EnglishPracticePage() {
     
     const recognitionRef = useRef(null);
     const utteranceRef = useRef(null);
-    const scrollRef = useRef(null);
-    const audioContextRef = useRef(null);
-    const analystRef = useRef(null);
     const transcriptRef = useRef(""); // Use ref for real-time transcript to avoid stale closures in listeners
 
-    // Particle/Aesthetic Data (Memoized to avoid render cycle impurities)
-    const atmosphericParticles = useMemo(() => Array.from({ length: 40 }).map((_, i) => ({
-        id: i,
-        x: Math.random() * 100 + "%",
-        y: Math.random() * 100 + "%",
-        opacity: Math.random() * 0.5,
-        targetX: Math.random() * 100 + "%",
-        duration: 20 + Math.random() * 20
-    })), []);
-
-    const cognitiveGlows = useMemo(() => Array.from({ length: 8 }).map((_, i) => ({
-        id: i,
-        height: Math.random() * 60 + 10,
-        duration: 0.3 + Math.random() * 0.4
-    })), []);
+    const atmosphericParticles = ATMOSPHERIC_PARTICLES;
+    const cognitiveGlows = COGNITIVE_GLOWS;
 
     // HOISTED HELPER FUNCTIONS
     function addNotification(type, message, duration = 3000) {
-        const id = Date.now() + Math.random();
+        const id = nextNotifId();
         setNotifications(prev => [...prev, { id, type, message }]);
         setTimeout(() => {
             setNotifications(prev => prev.filter(n => n.id !== id));
@@ -301,7 +299,7 @@ export default function EnglishPracticePage() {
         }
 
         // Streak check (Timestamp based)
-        const now = Date.now();
+        const now = currentTimestamp();
         const lastActiveTime = stored.lastActiveTime || 0;
         let currentStreak = stored.streak || 0;
         
@@ -312,7 +310,9 @@ export default function EnglishPracticePage() {
             localStorage.setItem('kynara_coach_stats_v2', JSON.stringify(stored));
         } else if (lastActiveTime > 0 && (now - lastActiveTime) > (36 * 60 * 60 * 1000)) {
             // Warn if between 36 and 48 hours (last 12 hours of the streak)
-            setStreakWarning(`🔥 Your ${currentStreak}-day streak is about to end! Practice now to save it!`);
+            queueMicrotask(() => {
+                setStreakWarning(`🔥 Your ${currentStreak}-day streak is about to end! Practice now to save it!`);
+            });
             
             // Try browser push notification if permitted
             if ("Notification" in window && Notification.permission === "granted") {
@@ -333,14 +333,16 @@ export default function EnglishPracticePage() {
             localStorage.setItem('kynara_coach_stats_v2', JSON.stringify(stored));
         }
 
-        setXp(stored.xp || 0);
-        setStreak(currentStreak);
-        setUsageCount(stored.count || 0);
-        setLearningPath(prev => ({
-            ...prev,
-            completedToday: stored.sentencesToday || 0,
-            dailyTarget: stored.dailyTarget || 10
-        }));
+        queueMicrotask(() => {
+            setXp(stored.xp || 0);
+            setStreak(currentStreak);
+            setUsageCount(stored.count || 0);
+            setLearningPath(prev => ({
+                ...prev,
+                completedToday: stored.sentencesToday || 0,
+                dailyTarget: stored.dailyTarget || 10
+            }));
+        });
 
         // Hydrate authoritative learner stats from backend LearnerProfile
         api.get("/learner/profile")
@@ -380,11 +382,21 @@ export default function EnglishPracticePage() {
                 console.warn("Could not sync learner profile from backend:", err?.message);
             });
         
-        // Re-check badge earnings
-        checkBadges(stored);
-
-        if (stored.count >= 15) setDailyLimitReached(true);
-        calculateLevel(stored.xp || 0);
+        // Re-check badge earnings & initial daily prompt
+        queueMicrotask(() => {
+            checkBadges(stored);
+            if (stored.count >= 15) setDailyLimitReached(true);
+            calculateLevel(stored.xp || 0);
+            const prompts = [
+                "What's one thing you'd change about the world?",
+                "Talk about your favorite travel memory.",
+                "Describe your ideal workplace environment.",
+                "How do you think AI will change education?",
+                "Discuss the pros and cons of remote work."
+            ];
+            setDailyPrompt(pickRandomItem(prompts));
+            analyzeLearningDNA(stored);
+        });
 
         // Daily Goal Popup on open
         if (stored.sentencesToday > 0 && stored.sentencesToday < 5) {
@@ -392,19 +404,6 @@ export default function EnglishPracticePage() {
                 addNotification("goal", "🎯 You are close to completing today's goal!", 5000);
             }, 2000);
         }
-
-        // Set Daily Prompt
-        const prompts = [
-            "What's one thing you'd change about the world?",
-            "Talk about your favorite travel memory.",
-            "Describe your ideal workplace environment.",
-            "How do you think AI will change education?",
-            "Discuss the pros and cons of remote work."
-        ];
-        setDailyPrompt(prompts[Math.floor(Math.random() * prompts.length)]);
-        
-        // Analyze for Learning DNA
-        analyzeLearningDNA(stored);
     }, []);
 
     // NOTIFICATION MANAGER (addNotification function is now hoisted)
@@ -451,7 +450,7 @@ export default function EnglishPracticePage() {
     useEffect(() => {
         if (!configMode && activeView === 'practice') {
             const modeName = SCENARIOS.find(s => s.id === scenario)?.name || scenario;
-            addNotification("motivation", `✨ Performance Mode: ${modeName}`, 4000);
+            queueMicrotask(() => addNotification("motivation", `✨ Performance Mode: ${modeName}`, 4000));
         }
     }, [scenario, configMode]);
 
@@ -650,28 +649,35 @@ export default function EnglishPracticePage() {
         let interval;
         if (isTimerActive && timer > 0) {
             interval = setInterval(() => {
-                setTimer(prev => prev - 1);
+                setTimer(prev => {
+                    if (prev <= 1) {
+                        setIsTimerActive(false);
+                        return 0;
+                    }
+                    return prev - 1;
+                });
             }, 1000);
-        } else if (timer === 0 && isTimerActive) {
-            setIsTimerActive(false);
-            submitToCoach("(Timed out: user didn't respond in time)");
         }
         return () => clearInterval(interval);
     }, [isTimerActive, timer]);
 
     useEffect(() => {
         const stored = JSON.parse(localStorage.getItem('kynara_coach_pro_v1') || '{}');
-        setXp(stored.xp || 0);
-        calculateLevel(stored.xp || 0);
-        setEarnedBadges(stored.badges || []);
-        setWeakAreas(stored.weakAreas || []);
-        setVocabulary(stored.vocabulary || []);
-        setUserGoal(stored.userGoal || 'general');
-        setLearningPath(prev => ({ ...prev, ...stored.learningPath }));
-        setAnalytics(prev => ({
-            ...prev,
-            ...stored.lastAnalytics
-        }));
+        queueMicrotask(() => {
+            if (typeof stored.xp === 'number' && stored.xp > 0) {
+                setXp(prev => (prev > 0 ? prev : stored.xp));
+                calculateLevel(stored.xp);
+            }
+            setEarnedBadges(stored.badges || []);
+            setWeakAreas(stored.weakAreas || []);
+            setVocabulary(stored.vocabulary || []);
+            setUserGoal(stored.userGoal || 'general');
+            setLearningPath(prev => ({ ...prev, ...stored.learningPath }));
+            setAnalytics(prev => ({
+                ...prev,
+                ...stored.lastAnalytics
+            }));
+        });
         return () => window.speechSynthesis.cancel();
     }, []);
 
@@ -856,7 +862,6 @@ export default function EnglishPracticePage() {
             const explMatch = reply.match(/EXPLANATION:\s*(.*?)(?=\n|CATEGORY:|$)/i);
             const catMatch = reply.match(/CATEGORY:\s*(.*?)(?=\n|SCORES:|$)/i);
             const scoresMatch = reply.match(/SCORES:\s*\[Grammar:\s*(\d+)\/100,\s*Vocabulary:\s*(\d+)\/100,\s*Fluency:\s*(\d+)\/100\]/i);
-            const restMatch = reply.match(/RESTRUCTURE:\s*(.*?)(?=\n|VOCAB:|$)/i);
             const vocabMatch = reply.match(/VOCAB:\s*(.*?)(?=\n|$)/i);
 
             // VOCAB AUTO-CAPTURE
@@ -881,7 +886,7 @@ export default function EnglishPracticePage() {
                 completedToday: prev.completedToday + 1
             }));
 
-            const correctionText = (corrMatch ? corrMatch[1].trim() : "").replace(/^\"|\"$/g, "");
+            const correctionText = (corrMatch ? corrMatch[1].trim() : "").replace(/^"|"$/g, "");
             const isPerfect = correctionText.toLowerCase().includes('perfect');
 
             if (scoresMatch) {
@@ -1002,7 +1007,9 @@ export default function EnglishPracticePage() {
                             // Adding flag to transcript Ref for onend to pick up
                             transcriptRef.current += " [INTERRUPTED]";
                             recognitionRef.current.stop(); // Triggers onend -> submitToCoach
-                        } catch (e) {}
+                        } catch {
+                            // Ignore stop race if recognition already ended
+                        }
                     }
                 }
             }, 5000);
@@ -1052,10 +1059,10 @@ export default function EnglishPracticePage() {
                                 theme === 'dark' ? 'bg-white/20' : 'bg-slate-200'
                             }`} />
                             <div className="flex items-center gap-1.5 text-orange-400 text-[11px] font-black uppercase tracking-wider">
-                                <motion.span 
+                                <Motion.span 
                                     animate={{ scale: [1, 1.2, 1] }} 
                                     transition={{ repeat: Infinity, duration: 2 }}
-                                >🔥</motion.span> {streak} Day Streak
+                                >🔥</Motion.span> {streak} Day Streak
                             </div>
                         </div>
                     </div>
@@ -1070,14 +1077,14 @@ export default function EnglishPracticePage() {
                             </div>
                         </div>
                         <div className="w-32 h-1 bg-white/5 rounded-full overflow-hidden">
-                            <motion.div 
+                            <Motion.div 
                                 initial={{ width: 0 }}
                                 animate={{ width: `${(xp % 100)}%` }}
                                 className="h-full bg-indigo-500"
                             />
                         </div>
                     </div>
-                    <motion.button 
+                    <Motion.button 
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.9 }}
                         onClick={() => setShowBadges(true)}
@@ -1089,7 +1096,7 @@ export default function EnglishPracticePage() {
                                 {earnedBadges.length}
                             </span>
                         )}
-                    </motion.button>
+                    </Motion.button>
                     <div className="flex -space-x-2">
                         {[1,2,3].map(i => (
                             <div key={i} className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-white transition-colors ${
@@ -1109,7 +1116,7 @@ export default function EnglishPracticePage() {
             {/* Streak Warning Banner */}
             <AnimatePresence>
                 {streakWarning && (
-                    <motion.div 
+                    <Motion.div 
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -1122,7 +1129,7 @@ export default function EnglishPracticePage() {
                         <button onClick={() => setStreakWarning(null)} className="p-1 hover:bg-white/5 rounded">
                             <X size={14} />
                         </button>
-                    </motion.div>
+                    </Motion.div>
                 )}
             </AnimatePresence>
             {/* Main Content Area */}
@@ -1158,7 +1165,7 @@ export default function EnglishPracticePage() {
                 {/* Configuration Overlay */}
                 <AnimatePresence>
                     {configMode && activeView === 'practice' && (
-                        <motion.div 
+                        <Motion.div 
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
@@ -1295,14 +1302,14 @@ export default function EnglishPracticePage() {
                                     </div>
 
                                     <div className="pt-8">
-                                        <motion.button
+                                        <Motion.button
                                             whileHover={{ scale: 1.02 }}
                                             whileTap={{ scale: 0.98 }}
                                             onClick={startSession}
                                             className="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl shadow-2xl flex items-center justify-center gap-3 group"
                                         >
                                             Start Training Session <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
-                                        </motion.button>
+                                        </Motion.button>
                                     </div>
 
                                     <div className={`flex items-center justify-around p-4 rounded-2xl transition-colors ${
@@ -1320,7 +1327,7 @@ export default function EnglishPracticePage() {
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     )}
                 </AnimatePresence>
 
@@ -1330,7 +1337,7 @@ export default function EnglishPracticePage() {
                 }`}>
                     <AnimatePresence mode="wait">
                         {activeView === 'practice' ? (
-                            <motion.div 
+                            <Motion.div 
                                 key="practice"
                                 initial={{ opacity: 0, scale: 0.98 }}
                                 animate={{ opacity: 1, scale: 1 }}
@@ -1355,7 +1362,7 @@ export default function EnglishPracticePage() {
                                         {/* Predictive Mistake Tip */}
                                         <AnimatePresence>
                                             {preSpeakingTip && isListening && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ y: 50, opacity: 0 }}
                                                     animate={{ y: 0, opacity: 1 }}
                                                     exit={{ y: -50, opacity: 0 }}
@@ -1366,13 +1373,13 @@ export default function EnglishPracticePage() {
                                                             {preSpeakingTip}
                                                         </p>
                                                     </div>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
                                         {/* AI Thinking Atmosphere */}
                                         <AnimatePresence>
                                             {status === 'thinking' && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ opacity: 0 }} 
                                                     animate={{ opacity: 1 }} 
                                                     exit={{ opacity: 0 }}
@@ -1381,7 +1388,7 @@ export default function EnglishPracticePage() {
                                                     <div className="flex flex-col items-center gap-4">
                                                         <div className="flex gap-2">
                                                             {[0, 1, 2].map(i => (
-                                                                <motion.div 
+                                                                <Motion.div 
                                                                     key={i}
                                                                     animate={{ y: [0, -10, 0], opacity: [0.3, 1, 0.3] }}
                                                                     transition={{ repeat: Infinity, duration: 1, delay: i * 0.2 }}
@@ -1389,7 +1396,7 @@ export default function EnglishPracticePage() {
                                                                 />
                                                             ))}
                                                         </div>
-                                                        <motion.p 
+                                                        <Motion.p 
                                                             animate={{ opacity: [0.5, 1, 0.5] }}
                                                             transition={{ repeat: Infinity, duration: 2 }}
                                                             className="text-indigo-300 text-[10px] font-black uppercase tracking-[0.3em]"
@@ -1397,16 +1404,16 @@ export default function EnglishPracticePage() {
                                                             {thinkingState === 'analyzing' ? 'Analyzing your structure' : 
                                                              thinkingState === 'formulating' ? 'Formulating response' : 
                                                              'AI Processing'}
-                                                        </motion.p>
+                                                        </Motion.p>
                                                     </div>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
 
                                         {/* Think Before Speak Countdown */}
                                         <AnimatePresence>
                                             {countdown > 0 && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ scale: 0.5, opacity: 0 }}
                                                     animate={{ scale: 1, opacity: 1 }}
                                                     exit={{ scale: 2, opacity: 0 }}
@@ -1415,13 +1422,13 @@ export default function EnglishPracticePage() {
                                                     <span className="text-9xl font-black text-white/20 italic tracking-tighter">
                                                         {countdown}
                                                     </span>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
 
                                         {/* Daily Prompt Overlay (if no messages) */}
                                         {sessionMessages.length === 0 && !configMode && (
-                                            <motion.div 
+                                            <Motion.div 
                                                 initial={{ opacity: 0, y: 20 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-full max-w-sm"
@@ -1443,20 +1450,20 @@ export default function EnglishPracticePage() {
                                                         Start Response
                                                     </button>
                                                 </div>
-                                            </motion.div>
+                                            </Motion.div>
                                         )}
 
                                         {/* Survival Hearts */}
                                         {isSurvivalMode && (
                                             <div className="absolute top-6 left-6 z-40 flex gap-2">
                                                 {[...Array(3)].map((_, i) => (
-                                                    <motion.div
+                                                    <Motion.div
                                                         key={i}
                                                         animate={i < survivalLives ? { scale: 1 } : { scale: 0.8, opacity: 0.3, filter: 'grayscale(1)' }}
                                                         className={`w-8 h-8 flex items-center justify-center rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-500`}
                                                     >
                                                         <Zap size={16} className={i < survivalLives ? "fill-rose-500" : ""} />
-                                                    </motion.div>
+                                                    </Motion.div>
                                                 ))}
                                             </div>
                                         )}
@@ -1466,7 +1473,7 @@ export default function EnglishPracticePage() {
                                         {/* Interactive Particles Background */}
                                         <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
                                             {atmosphericParticles.map((p) => (
-                                                <motion.div 
+                                                <Motion.div 
                                                     key={p.id}
                                                     initial={{ 
                                                         x: p.x, 
@@ -1509,7 +1516,7 @@ export default function EnglishPracticePage() {
                                             {isSpeaking && (
                                                 <div className="flex items-end justify-center gap-1.5 h-16">
                                                     {cognitiveGlows.map((glow) => (
-                                                        <motion.div 
+                                                        <Motion.div 
                                                             key={glow.id}
                                                             animate={{ 
                                                                 height: [10, glow.height, 10],
@@ -1529,7 +1536,7 @@ export default function EnglishPracticePage() {
                                         {/* Speech Feedback Overlay */}
                                         <AnimatePresence>
                                             {isListening && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ opacity: 0, y: 20 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, y: 10 }}
@@ -1540,7 +1547,7 @@ export default function EnglishPracticePage() {
                                                     <div className="flex items-center justify-center gap-3 mb-2">
                                                         <div className="flex gap-1 h-4 items-center">
                                                             {[1,2,3,4,5].map(i => (
-                                                                <motion.div 
+                                                                <Motion.div 
                                                                     key={i}
                                                                     animate={{ height: [4, 16, 4] }}
                                                                     transition={{ repeat: Infinity, duration: 0.8, delay: i * 0.1 }}
@@ -1551,14 +1558,14 @@ export default function EnglishPracticePage() {
                                                         <span className={`text-sm font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-indigo-200' : 'text-indigo-600'}`}>Listening...</span>
                                                     </div>
                                                     <p className={theme === 'dark' ? 'opacity-90' : 'text-slate-700'}>{transcript || "Say something..."}</p>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
 
                                         {/* Smart Feedback Tooltip (Inside Workspace) */}
                                         <AnimatePresence>
                                             {lastCorrection && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ opacity: 0, x: 20, scale: 0.8 }}
                                                     animate={{ opacity: 1, x: 0, scale: 1 }}
                                                     exit={{ opacity: 0, scale: 0.5 }}
@@ -1580,14 +1587,14 @@ export default function EnglishPracticePage() {
                                                     </div>
                                                     {/* Tooltip Arrow alternative */}
                                                     <div className="absolute top-1/2 -right-1 w-2 h-2 bg-indigo-600 rotate-45 transform -translate-y-1/2" />
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
 
                                         {/* XP Popup / Reward Notification */}
                                         <AnimatePresence>
                                             {showReward && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ y: 50, opacity: 0, scale: 0.5 }}
                                                     animate={{ y: 0, opacity: 1, scale: 1 }}
                                                     exit={{ y: -50, opacity: 0 }}
@@ -1596,14 +1603,14 @@ export default function EnglishPracticePage() {
                                                     <div className="bg-indigo-600 text-white px-6 py-2 rounded-full font-black text-xl shadow-[0_0_30px_rgba(79,70,229,0.5)] border border-white/20">
                                                         +{showReward.amount} {showReward.type}
                                                     </div>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
 
                                         {/* Combo Counter */}
                                         <AnimatePresence mode='wait'>
                                             {combo > 1 && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     key={combo}
                                                     initial={{ scale: 0, rotate: -20, x: 100 }}
                                                     animate={{ scale: 1, rotate: 0, x: 0 }}
@@ -1614,12 +1621,12 @@ export default function EnglishPracticePage() {
                                                         x{combo}
                                                     </div>
                                                     <div className="text-white font-bold uppercase tracking-[0.3em] text-[10px] mt-1">Spoken Combo</div>
-                                                    <motion.div 
+                                                    <Motion.div 
                                                         animate={{ y: [0, -10, 0], scale: [1, 1.2, 1] }}
                                                         transition={{ repeat: Infinity, duration: 0.5 }}
                                                         className="text-3xl mt-2"
-                                                    >🔥</motion.div>
-                                                </motion.div>
+                                                    >🔥</Motion.div>
+                                                </Motion.div>
                                             )}
                                         </AnimatePresence>
                                     </div>
@@ -1631,7 +1638,7 @@ export default function EnglishPracticePage() {
                                         <div className="space-y-4 w-full">
                                             <AnimatePresence>
                                                 {showTypeInput && (
-                                                    <motion.div 
+                                                    <Motion.div 
                                                         initial={{ opacity: 0, y: 10 }}
                                                         animate={{ opacity: 1, y: 0 }}
                                                         exit={{ opacity: 0, y: 10 }}
@@ -1666,7 +1673,7 @@ export default function EnglishPracticePage() {
                                                         >
                                                             <Send size={18}/>
                                                         </button>
-                                                    </motion.div>
+                                                    </Motion.div>
                                                 )}
                                             </AnimatePresence>
  
@@ -1743,9 +1750,9 @@ export default function EnglishPracticePage() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ) : activeView === 'hub' ? (
-                            <motion.div key="hub" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex-1 p-12 overflow-y-auto custom-scrollbar">
+                            <Motion.div key="hub" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex-1 p-12 overflow-y-auto custom-scrollbar">
                                 <div className="max-w-4xl mx-auto space-y-12">
                                     <header>
                                         <h2 className={`text-4xl font-black italic tracking-tighter ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Mission Control</h2>
@@ -1887,9 +1894,9 @@ export default function EnglishPracticePage() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ) : activeView === 'vocab' ? (
-                            <motion.div 
+                            <Motion.div 
                                 key="vocab"
                                 initial={{ opacity: 0, x: 50 }}
                                 animate={{ opacity: 1, x: 0 }}
@@ -1908,7 +1915,7 @@ export default function EnglishPracticePage() {
                                     ) : (
                                         <div className="grid grid-cols-1 gap-6">
                                             {vocabulary.map((v, i) => (
-                                                <motion.div 
+                                                <Motion.div 
                                                     key={i} 
                                                     initial={{ opacity: 0, y: 10 }}
                                                     animate={{ opacity: 1, y: 0 }}
@@ -1936,14 +1943,14 @@ export default function EnglishPracticePage() {
                                                     >
                                                         <Volume2 size={24} />
                                                     </button>
-                                                </motion.div>
+                                                </Motion.div>
                                             ))}
                                         </div>
                                     )}
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ) : activeView === 'games' ? (
-                            <motion.div 
+                            <Motion.div 
                                 key="games"
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
@@ -1997,14 +2004,14 @@ export default function EnglishPracticePage() {
 
                                             <div className="min-h-[120px] p-8 border-2 border-dashed border-white/10 rounded-3xl flex flex-wrap gap-3 items-center justify-center bg-black/20">
                                                 {userSelection.map((word, i) => (
-                                                    <motion.span 
+                                                    <Motion.span 
                                                         key={i}
                                                         initial={{ scale: 0.8, opacity: 0 }}
                                                         animate={{ scale: 1, opacity: 1 }}
                                                         className="px-4 py-2 bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20"
                                                     >
                                                         {word}
-                                                    </motion.span>
+                                                    </Motion.span>
                                                 ))}
                                                 {userSelection.length === 0 && <p className="text-white/10 italic">Click words below to assemble...</p>}
                                             </div>
@@ -2012,7 +2019,7 @@ export default function EnglishPracticePage() {
                                             <div className="flex flex-wrap gap-3 justify-center">
                                                 <AnimatePresence>
                                                     {gameData.words.map((word, i) => (
-                                                        <motion.button
+                                                        <Motion.button
                                                             key={word + i}
                                                             initial={{ opacity: 0, y: 10 }}
                                                             animate={{ opacity: 1, y: 0 }}
@@ -2023,13 +2030,13 @@ export default function EnglishPracticePage() {
                                                             }`}
                                                         >
                                                             {word}
-                                                        </motion.button>
+                                                        </Motion.button>
                                                     ))}
                                                 </AnimatePresence>
                                             </div>
 
                                             {gameStatus !== 'playing' && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ opacity: 0, y: 20 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     className="pt-8 text-center"
@@ -2043,7 +2050,7 @@ export default function EnglishPracticePage() {
                                                     <button onClick={startScramble} className="px-12 py-4 bg-indigo-600 text-white font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all">
                                                         Next Challenge
                                                     </button>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </div>
                                     ) : (
@@ -2085,7 +2092,7 @@ export default function EnglishPracticePage() {
                                             </div>
 
                                             {gameStatus !== 'playing' && (
-                                                <motion.div 
+                                                <Motion.div 
                                                     initial={{ opacity: 0, y: 20 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     className="pt-8 text-center"
@@ -2093,12 +2100,12 @@ export default function EnglishPracticePage() {
                                                     <button onClick={startBlanks} className="px-12 py-4 bg-amber-500 text-black font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-amber-500/20 hover:scale-105 active:scale-95 transition-all">
                                                         Next Challenge
                                                     </button>
-                                                </motion.div>
+                                                </Motion.div>
                                             )}
                                         </div>
                                     )}
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ) : null}
                     </AnimatePresence>
                 </main>
@@ -2143,7 +2150,7 @@ export default function EnglishPracticePage() {
                     <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
                         <AnimatePresence mode='popLayout'>
                             {activeTab === 'stats' ? (
-                                <motion.div 
+                                <Motion.div 
                                     key="stats-view"
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
@@ -2196,7 +2203,7 @@ export default function EnglishPracticePage() {
                                                     <span className={`${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{stat.score}/100</span>
                                                 </div>
                                                 <div className={`h-1.5 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-200'}`}>
-                                                    <motion.div 
+                                                    <Motion.div 
                                                         initial={{ width: 0 }}
                                                         animate={{ width: `${stat.score}%` }}
                                                         className={`h-full ${stat.color} shadow-[0_0_10px_rgba(255,255,255,0.2)]`}
@@ -2215,10 +2222,10 @@ export default function EnglishPracticePage() {
                                             "Focus on using more 'connector words' to improve your fluency score."
                                         </p>
                                     </div>
-                                </motion.div>
+                                </Motion.div>
                             ) : activeTab === 'notes' ? (
                                 mistakes.length === 0 ? (
-                                    <motion.div 
+                                    <Motion.div 
                                         key="empty-notes"
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
@@ -2230,10 +2237,10 @@ export default function EnglishPracticePage() {
                                             <BookOpen size={32} />
                                         </div>
                                         <p className={`text-sm font-medium ${theme === 'dark' ? 'text-white/40' : 'text-slate-500'}`}>Your learning notes will appear here as you practice.</p>
-                                    </motion.div>
+                                    </Motion.div>
                                 ) : (
                                     mistakes.map(mistake => (
-                                        <motion.div 
+                                        <Motion.div 
                                             key={mistake.id}
                                             initial={{ x: 20, opacity: 0 }}
                                             animate={{ x: 0, opacity: 1 }}
@@ -2277,12 +2284,12 @@ export default function EnglishPracticePage() {
                                                     </div>
                                                 </div>
                                             </div>
-                                        </motion.div>
+                                        </Motion.div>
                                     ))
                                 )
                             ) : (
                                 sessionMessages.map((msg, idx) => (
-                                    <motion.div
+                                    <Motion.div
                                         key={idx}
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
@@ -2295,7 +2302,7 @@ export default function EnglishPracticePage() {
                                         }`}>
                                             {msg.content}
                                         </div>
-                                    </motion.div>
+                                    </Motion.div>
                                 ))
                             )}
                         </AnimatePresence>
@@ -2310,7 +2317,7 @@ export default function EnglishPracticePage() {
                                 <h4 className={`text-sm font-bold uppercase tracking-tighter ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>Daily Target (5 Spoken)</h4>
                                 <div className="flex items-center gap-3 mt-1">
                                     <div className={`flex-1 h-2 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/10' : 'bg-slate-200'}`}>
-                                        <motion.div 
+                                        <Motion.div 
                                             initial={{ width: 0 }}
                                             animate={{ width: `${Math.min(100, (progress / 5) * 100)}%` }}
                                             className={`h-full bg-gradient-to-r ${progress >= 5 ? 'from-emerald-500 to-teal-500' : 'from-indigo-500 to-purple-500'} rounded-full shadow-[0_0_10px_rgba(99,102,241,0.5)]`} 
@@ -2337,14 +2344,14 @@ export default function EnglishPracticePage() {
             <AnimatePresence>
                 {showBadges && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                        <motion.div 
+                        <Motion.div 
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowBadges(false)}
                             className="absolute inset-0 bg-black/80 backdrop-blur-md"
                         />
-                        <motion.div 
+                        <Motion.div 
                             initial={{ scale: 0.9, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -2430,7 +2437,7 @@ export default function EnglishPracticePage() {
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     </div>
                 )}
             </AnimatePresence>
@@ -2438,13 +2445,13 @@ export default function EnglishPracticePage() {
             {/* Session Summary Modal */}
             <AnimatePresence>
                 {showSummary && (
-                    <motion.div 
+                    <Motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 z-[200] bg-[#050508]/95 backdrop-blur-xl flex items-center justify-center p-6"
                     >
-                        <motion.div 
+                        <Motion.div 
                             initial={{ scale: 0.9, y: 20 }}
                             animate={{ scale: 1, y: 0 }}
                             className={`border p-12 rounded-[40px] max-w-2xl w-full relative overflow-hidden ${
@@ -2499,15 +2506,15 @@ export default function EnglishPracticePage() {
                                     Close Performance Report
                                 </button>
                             </div>
-                        </motion.div>
-                    </motion.div>
+                        </Motion.div>
+                    </Motion.div>
                 )}
             </AnimatePresence>
             {/* Global Notification system */}
             <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-3 pointer-events-none w-full max-w-sm">
                 <AnimatePresence>
                     {notifications.map(n => (
-                        <motion.div
+                        <Motion.div
                             key={n.id}
                             initial={{ opacity: 0, y: -20, scale: 0.9 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -2529,7 +2536,7 @@ export default function EnglishPracticePage() {
                                 {n.type === 'inactivity' && <Timer size={16} className="text-amber-400" />}
                             </div>
                             <span className="text-[11px] font-black uppercase tracking-widest">{n.message}</span>
-                        </motion.div>
+                        </Motion.div>
                     ))}
                 </AnimatePresence>
             </div>
@@ -2538,14 +2545,14 @@ export default function EnglishPracticePage() {
             <AnimatePresence>
                 {showLevelUp && (
                     <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
-                        <motion.div 
+                        <Motion.div 
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowLevelUp(false)}
                             className="absolute inset-0 bg-black/80 backdrop-blur-2xl"
                         />
-                        <motion.div 
+                        <Motion.div 
                             initial={{ scale: 0.5, opacity: 0, y: 100 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.8, opacity: 0 }}
@@ -2557,13 +2564,13 @@ export default function EnglishPracticePage() {
                             <div className="absolute -top-20 -left-20 w-64 h-64 bg-indigo-500/20 rounded-full blur-[80px]" />
                             <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-purple-500/20 rounded-full blur-[80px]" />
                             
-                            <motion.div
+                            <Motion.div
                                 animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.1, 1] }}
                                 transition={{ repeat: Infinity, duration: 4 }}
                                 className="w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-600 rounded-3xl mx-auto flex items-center justify-center shadow-[0_0_50px_rgba(245,158,11,0.5)] mb-8"
                             >
                                 <Trophy size={48} className="text-white" />
-                            </motion.div>
+                            </Motion.div>
                             
                             <h2 className={`text-5xl font-black italic tracking-tighter mb-4 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>LEVELED UP!</h2>
                             <p className="text-amber-400 text-xl font-black uppercase tracking-widest mb-8">{level}</p>
@@ -2578,7 +2585,7 @@ export default function EnglishPracticePage() {
                             >
                                 Continue Your Journey
                             </button>
-                        </motion.div>
+                        </Motion.div>
                     </div>
                 )}
             </AnimatePresence>
@@ -2587,13 +2594,13 @@ export default function EnglishPracticePage() {
             <AnimatePresence>
                 {showLeaveWarning && (
                     <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
-                        <motion.div 
+                        <Motion.div 
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             className="absolute inset-0 bg-black/90 backdrop-blur-xl"
                         />
-                        <motion.div 
+                        <Motion.div 
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 20 }}
@@ -2624,7 +2631,7 @@ export default function EnglishPracticePage() {
                                     Remind Later
                                 </button>
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     </div>
                 )}
             </AnimatePresence>

@@ -10,7 +10,7 @@ export default function UserProfile({ user, onBack, onLogout }) {
 
     const [isEditing, setIsEditing] = useState(false);
     const [name, setName] = useState(user?.name || '');
-    const [email, setEmail] = useState(user?.email || '');
+    const [email] = useState(user?.email || '');
     const [dob, setDob] = useState(
         user?.dob ? new Date(user.dob).toISOString().split('T')[0] : ''
     );

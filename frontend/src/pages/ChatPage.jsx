@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Send, LogOut, Sparkles, Brain, Zap, Paperclip, X, FileText, Image as ImageIcon, Copy, RefreshCw, ThumbsUp, ThumbsDown, Bookmark, Share2, Check, Mic, Volume2, VolumeX, Globe, FastForward, UserCircle, GraduationCap } from "lucide-react";
+import { Send, LogOut, Sparkles, Brain, Zap, Paperclip, X, FileText, Image as ImageIcon, Copy, RefreshCw, Bookmark, Share2, Check, Mic, Volume2, VolumeX, Globe, FastForward, UserCircle, GraduationCap } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import api from "../api/axios";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "../components/ThemeToggle";
 import { useChatContext } from "../context/ChatContext";
 import { useAuth } from "../context/AuthContext";
@@ -24,14 +24,14 @@ export default function ChatPage() {
     const { id } = useParams();
     const { setChats, createChat } = useChatContext();
     const navigate = useNavigate();
-    const { logout, user } = useAuth();
+    const { logout } = useAuth();
     const { theme } = useTheme();
 
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState("online"); // online, thinking, generating
-    const [persona, setPersona] = useState(PERSONAS[0]);
+    const [persona] = useState(PERSONAS[0]);
 
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -183,6 +183,7 @@ export default function ChatPage() {
                     content: reply,
                     citations: citations || [],
                     ragFallback: Boolean(ragMeta?.usedFallback),
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 },
             ]);
 
@@ -261,7 +262,7 @@ export default function ChatPage() {
             .replace(/\*/g, '')       // Remove italic
             .replace(/```[\s\S]*?```/g, 'Code block omitted') // skip code blocks
             .replace(/`([^`]+)`/g, '$1') // inline code
-            .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // links
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
             .trim();
 
         if (!cleanText) return;
@@ -304,7 +305,7 @@ export default function ChatPage() {
         }
     };
 
-    const handleAction = async (action, originalMsg, msgId) => {
+    const handleAction = async (action, originalMsg) => {
         if (action === 'copy') {
             navigator.clipboard.writeText(originalMsg);
             return;
@@ -364,7 +365,7 @@ export default function ChatPage() {
 
     if (!id) {
         return (
-            <motion.div
+            <Motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="flex-1 flex flex-col relative overflow-hidden"
@@ -381,7 +382,7 @@ export default function ChatPage() {
                         }} />
                     </div>
                 </div>
-            </motion.div>
+            </Motion.div>
         );
     }
 
@@ -450,7 +451,7 @@ export default function ChatPage() {
                 <div className="max-w-3xl mx-auto space-y-8">
                     <AnimatePresence>
                         {messages.map((msg, i) => (
-                            <motion.div
+                            <Motion.div
                                 key={i}
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -479,7 +480,7 @@ export default function ChatPage() {
                                         <ReactMarkdown 
                                             remarkPlugins={[remarkGfm]}
                                             components={{
-                                                code({node, inline, className, children, ...props}) {
+                                                code({ inline, className, children, ...props }) {
                                                     const match = /language-(\w+)/.exec(className || '')
                                                     return !inline && match ? (
                                                         <SyntaxHighlighter
@@ -579,19 +580,6 @@ export default function ChatPage() {
                                         />
                                         <div className="w-px h-4 mx-1 opacity-10 bg-current" />
                                         <MessageToolButton
-                                            icon={ThumbsUp}
-                                            label="Helpful"
-                                            theme={theme}
-                                            toggleable
-                                        />
-                                        <MessageToolButton
-                                            icon={ThumbsDown}
-                                            label="Not helpful"
-                                            theme={theme}
-                                            toggleable
-                                        />
-                                        <div className="w-px h-4 mx-1 opacity-10 bg-current" />
-                                        <MessageToolButton
                                             icon={Bookmark}
                                             onClick={() => handleAction('save', msg.content)}
                                             label="Save"
@@ -612,16 +600,18 @@ export default function ChatPage() {
                                     </div>
                                 )}
 
-                                <div className={`absolute -bottom-5 text-[10px] opacity-0 group-hover:opacity-40 transition-opacity ${msg.role === "user" ? "right-1" : "left-1"} ${theme === 'dark' ? 'text-white' : 'text-gray-500'}`}>
-                                    {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </div>
+                                {msg.timestamp && (
+                                    <div className={`absolute -bottom-5 text-[10px] opacity-0 group-hover:opacity-40 transition-opacity ${msg.role === "user" ? "right-1" : "left-1"} ${theme === 'dark' ? 'text-white' : 'text-gray-500'}`}>
+                                        {msg.timestamp}
+                                    </div>
+                                )}
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     ))}
                 </AnimatePresence>
 
                 {loading && (
-                    <motion.div
+                    <Motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         className="flex justify-start"
@@ -644,7 +634,7 @@ export default function ChatPage() {
                                 </>
                             )}
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 )}
                 <div ref={messagesEndRef} className="h-4" />
                 </div>
@@ -656,7 +646,7 @@ export default function ChatPage() {
                     {/* Attachment Previews */}
                     <AnimatePresence>
                         {attachments.length > 0 && (
-                            <motion.div
+                            <Motion.div
                                 initial={{ y: 20, opacity: 0 }}
                                 animate={{ y: 0, opacity: 1 }}
                                 exit={{ y: 20, opacity: 0 }}
@@ -682,7 +672,7 @@ export default function ChatPage() {
                                         </button>
                                     </div>
                                 ))}
-                            </motion.div>
+                            </Motion.div>
                         )}
                     </AnimatePresence>
 
@@ -782,7 +772,7 @@ export default function ChatPage() {
           {/* STATIC 3D AVATAR PANEL */}
           <AnimatePresence>
               {showAvatar && (
-                  <motion.div 
+                  <Motion.div 
                     initial={{ width: 0, opacity: 0 }}
                     animate={{ width: 320, opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
@@ -801,7 +791,7 @@ export default function ChatPage() {
                             subtitle={currentSubtitle}
                             feedback={englishFeedback}
                         />
-                   </motion.div>
+                   </Motion.div>
               )}
           </AnimatePresence>
 
@@ -809,7 +799,8 @@ export default function ChatPage() {
     );
 }
 
-function MessageToolButton({ icon: Icon, onClick, label, theme, toggleable }) {
+function MessageToolButton(props) {
+    const { icon: Icon, onClick, label, theme, toggleable } = props;
     const [clicked, setClicked] = useState(false);
     const [active, setActive] = useState(false);
 
@@ -833,6 +824,7 @@ function MessageToolButton({ icon: Icon, onClick, label, theme, toggleable }) {
                     : 'hover:bg-black/5 text-kynaraLight-text/40 hover:text-kynaraLight-pink')
                 }`}
             title={label}
+            aria-label={label}
         >
             {clicked && label === "Copy" ? <Check size={14} className="text-green-400" /> : <Icon size={14} className={`${active ? 'fill-current' : 'group-hover/tool:scale-110'} transition-transform`} />}
             <span className="text-[10px] font-bold uppercase tracking-wider hidden group-hover/tool:block animate-in fade-in slide-in-from-left-1">
