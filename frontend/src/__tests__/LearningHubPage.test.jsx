@@ -104,5 +104,31 @@ describe("LearningHubPage Profile, Adaptive Quiz & Evaluation Dashboard", () => 
       );
     });
     expect(screen.getByText(/Correct! \+20 XP/i)).toBeInTheDocument();
+
+    // Adaptive AI Tutor interaction
+    mockPost.mockResolvedValueOnce({
+      data: {
+        topic: "tenses",
+        difficulty: "beginner",
+        groundingStatus: "grounded",
+        retrievedFacts: ["Use Past Simple for finished time markers."],
+        generatedExplanation: "Use saw instead of have seen with yesterday.",
+        citations: [{ source: "Kynara Grammar Guide: Unit 2 - Tense Aspect", score: 0.84 }],
+        mcq: {
+          question: "Which is right?",
+          options: ["I saw him.", "I seen him."],
+          correctAnswer: "I saw him.",
+        },
+        flashcards: [{ front: "Yesterday tense", back: "Past Simple" }],
+      },
+    });
+
+    const tutorInput = screen.getByPlaceholderText(/Ask a grammar or English question/i);
+    fireEvent.change(tutorInput, { target: { value: "Explain Past Simple" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ask Adaptive Tutor/i }));
+
+    expect(await screen.findByText(/Use saw instead of have seen with yesterday\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Use Past Simple for finished time markers\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Kynara Grammar Guide: Unit 2 - Tense Aspect \(84%\)/i)).toBeInTheDocument();
   });
 });

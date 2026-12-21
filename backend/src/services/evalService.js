@@ -2,6 +2,7 @@ import EvaluationRun from "../models/EvaluationRun.js";
 import { EVAL_DATASET } from "../data/evalDataset.js";
 import { generateGeminiResponse } from "../utils/gemini.js";
 import { runLearningAgent } from "./agentService.js";
+import { explainAndPractice } from "./tutorService.js";
 import { ensureKnowledgeBaseIndexed } from "./ragService.js";
 
 const checkKeywords = (text, keywords = [], requireAll = false) => {
@@ -90,16 +91,32 @@ export const runFullEvaluation = async (userId) => {
 
     await sleep(3000);
 
-    // 2. RAG + Agent Gemini call
+    // 2. RAG + Agent Gemini call (or Adaptive Tutor for tutorCheck cases)
     try {
       const t1 = Date.now();
-      ragResult = await runLearningAgent({
-        userId,
-        message: tc.question,
-        turnEventId: `eval_${tc.id}_${Date.now()}`,
-        enableTools: true,
-        preRetrieveRag: true,
-      });
+      if (tc.tutorCheck) {
+        const tutorRes = await explainAndPractice({ userId, question: tc.question });
+        ragResult = {
+          reply: [
+            ...(tutorRes.retrievedFacts || []),
+            tutorRes.generatedExplanation,
+            tutorRes.limitationNotice || "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          citations: tutorRes.citations || [],
+          toolTrace: [],
+          ragMeta: { topScore: tutorRes.meta?.retrievalTopScore || 0 },
+        };
+      } else {
+        ragResult = await runLearningAgent({
+          userId,
+          message: tc.question,
+          turnEventId: `eval_${tc.id}_${Date.now()}`,
+          enableTools: true,
+          preRetrieveRag: true,
+        });
+      }
       ragLatencyMs = Date.now() - t1;
       successfulRequests++;
     } catch (err) {

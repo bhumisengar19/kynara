@@ -87,6 +87,74 @@ export const generateGeminiResponse = async (prompt, options = {}) => {
   }
 };
 
+export const generateStructuredGeminiResponse = async (prompt, options = {}) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = options.model || DEFAULT_GENERATION_MODEL;
+
+  if (!apiKey) {
+    throw new Error("API Key configuration error");
+  }
+
+  const startedAt = Date.now();
+  const payload = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: typeof options.temperature === "number" ? options.temperature : 0.2,
+      responseMimeType: "application/json",
+    },
+  };
+
+  if (options.systemInstruction) {
+    payload.systemInstruction = { parts: [{ text: options.systemInstruction }] };
+  }
+  if (options.responseSchema) {
+    payload.generationConfig.responseSchema = options.responseSchema;
+  }
+
+  const { ok, data } = await fetchWithRetry(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const latencyMs = Date.now() - startedAt;
+
+  if (!ok) {
+    logger.error({ model, status: data?.error?.code, message: data?.error?.message }, "gemini_structured_api_error");
+    throw new Error(data.error?.message || "Gemini structured API failed");
+  }
+
+  const candidate = data.candidates?.[0];
+  if (candidate?.finishReason === "SAFETY") {
+    throw new Error("Response blocked by safety guidelines");
+  }
+
+  const rawText = candidate?.content?.parts?.find((p) => typeof p.text === "string")?.text;
+  if (!rawText) {
+    throw new Error("Empty structured response from Gemini");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error("Invalid JSON returned by Gemini");
+    }
+    parsed = JSON.parse(jsonMatch[0]);
+  }
+
+  return {
+    data: parsed,
+    usageMetadata: data.usageMetadata || null,
+    latencyMs,
+  };
+};
+
 export const generateGeminiWithTools = async ({
   systemInstruction,
   contents,

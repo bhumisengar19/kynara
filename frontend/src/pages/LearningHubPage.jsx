@@ -15,6 +15,17 @@ export default function LearningHubPage() {
   const [runningEval, setRunningEval] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Adaptive AI Tutor state
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorError, setTutorError] = useState("");
+  const [tutorData, setTutorData] = useState(null);
+  const [flippedCard, setFlippedCard] = useState({});
+  const [tutorMcqEval, setTutorMcqEval] = useState(null);
+  const [descAnswer, setDescAnswer] = useState("");
+  const [descEvalLoading, setDescEvalLoading] = useState(false);
+  const [descEvalResult, setDescEvalResult] = useState(null);
+
   const loadAll = async () => {
     setLoading(true);
     try {
@@ -80,6 +91,58 @@ export default function LearningHubPage() {
       alert(err.response?.data?.message || "Evaluation run failed");
     } finally {
       setRunningEval(false);
+    }
+  };
+
+  const handleAskTutor = async (e) => {
+    e.preventDefault();
+    if (!tutorQuestion.trim()) return;
+    setTutorLoading(true);
+    setTutorError("");
+    setTutorData(null);
+    setTutorMcqEval(null);
+    setDescEvalResult(null);
+    setDescAnswer("");
+    setFlippedCard({});
+    try {
+      const res = await api.post("/learner/tutor/explain", { question: tutorQuestion.trim() });
+      setTutorData(res.data);
+    } catch (err) {
+      setTutorError(err.response?.data?.message || "Adaptive tutor request failed");
+    } finally {
+      setTutorLoading(false);
+    }
+  };
+
+  const handleEvaluateTutorAnswer = async ({ questionType, question, expectedAnswer, keyPoints, studentAnswer }) => {
+    if (!studentAnswer || !String(studentAnswer).trim()) return;
+    const isDesc = questionType === "descriptive";
+    if (isDesc) setDescEvalLoading(true);
+    try {
+      const res = await api.post("/learner/tutor/evaluate", {
+        questionType,
+        question,
+        expectedAnswer,
+        keyPoints,
+        studentAnswer,
+        topic: tutorData?.topic || "general",
+        eventId: `tutor_${questionType}_${Date.now()}`,
+      });
+      if (isDesc) {
+        setDescEvalResult(res.data);
+      } else {
+        setTutorMcqEval({ selected: studentAnswer, ...res.data });
+      }
+      if (res.data?.profile) {
+        setProfile((prev) => ({
+          ...prev,
+          ...res.data.profile,
+        }));
+      }
+    } catch (err) {
+      setTutorError(err.response?.data?.message || "Answer evaluation failed");
+    } finally {
+      if (isDesc) setDescEvalLoading(false);
     }
   };
 
@@ -180,6 +243,213 @@ export default function LearningHubPage() {
             {profile?.topWeakTopics?.[0]?.mistakes ? `${profile.topWeakTopics[0].mistakes} mistake(s)` : "Keep practicing!"}
           </div>
         </div>
+      </div>
+
+      {/* Adaptive Generative AI Tutor */}
+      <div className={cardCls}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="font-semibold flex items-center gap-2">
+              <Sparkles size={18} className="text-indigo-400" />
+              Adaptive Generative AI Tutor
+            </h2>
+            <p className="text-xs opacity-65 mt-0.5">
+              Grounds answers in Kynara&apos;s RAG knowledge base, adapts to your {profile?.recommendedDifficulty || "beginner"} level, and generates practice exercises.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleAskTutor} className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={tutorQuestion}
+            onChange={(e) => setTutorQuestion(e.target.value)}
+            placeholder="Ask a grammar or English question (e.g., When do I use Present Perfect vs Past Simple?)"
+            className={`flex-1 px-3.5 py-2.5 rounded-xl border text-sm outline-none ${
+              isDark
+                ? "bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-indigo-400"
+                : "bg-gray-50 border-black/10 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500"
+            }`}
+          />
+          <button
+            type="submit"
+            disabled={tutorLoading || !tutorQuestion.trim()}
+            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold shrink-0"
+          >
+            {tutorLoading ? "Generating..." : "Ask Adaptive Tutor"}
+          </button>
+        </form>
+
+        {tutorError && (
+          <div role="alert" className="mt-3 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+            <AlertTriangle size={14} />
+            <span>{tutorError}</span>
+          </div>
+        )}
+
+        {!tutorData && !tutorLoading && !tutorError && (
+          <div className="mt-4 text-xs opacity-60">
+            Ask any question above to get a difficulty-adapted explanation, source citations, MCQ, descriptive exercise, and flashcards.
+          </div>
+        )}
+
+        {tutorData && (
+          <div className="mt-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 capitalize">
+                Difficulty: {tutorData.difficulty}
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full border ${
+                  tutorData.groundingStatus === "grounded"
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                }`}
+              >
+                {tutorData.groundingStatus === "grounded" ? "RAG Grounded" : "General AI (No Verified Source)"}
+              </span>
+            </div>
+
+            {tutorData.limitationNotice && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+                {tutorData.limitationNotice}
+              </div>
+            )}
+
+            {tutorData.retrievedFacts?.length > 0 && (
+              <div className="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                <div className="text-xs font-semibold uppercase text-emerald-400 mb-1.5">
+                  Retrieved Facts (From Knowledge Base)
+                </div>
+                <ul className="list-disc ml-4 space-y-1 text-xs opacity-90">
+                  {tutorData.retrievedFacts.map((fact, idx) => (
+                    <li key={idx}>{fact}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10">
+              <div className="text-xs font-semibold uppercase opacity-60 mb-1">
+                Personalized Explanation
+              </div>
+              <p className="text-sm leading-relaxed">{tutorData.generatedExplanation}</p>
+
+              {tutorData.citations?.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-semibold uppercase opacity-60">Sources:</span>
+                  {tutorData.citations.map((c, idx) => (
+                    <span key={idx} className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300">
+                      {c.source} ({Math.round(c.score * 100)}%)
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {tutorData.mcq && (
+                <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2">
+                  <div className="text-xs font-semibold uppercase text-indigo-400">Practice MCQ</div>
+                  <div className="text-sm font-medium">{tutorData.mcq.question}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {tutorData.mcq.options.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={Boolean(tutorMcqEval)}
+                        onClick={() =>
+                          handleEvaluateTutorAnswer({
+                            questionType: "mcq",
+                            question: tutorData.mcq.question,
+                            expectedAnswer: tutorData.mcq.correctAnswer,
+                            studentAnswer: opt,
+                          })
+                        }
+                        className={`text-left text-xs px-3 py-2 rounded-lg border transition ${
+                          tutorMcqEval
+                            ? opt === tutorData.mcq.correctAnswer
+                              ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300"
+                              : tutorMcqEval.selected === opt
+                              ? "bg-red-500/20 border-red-500/50 text-red-300"
+                              : "opacity-60 border-white/10"
+                            : "bg-white/5 border-white/10 hover:border-indigo-400"
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                  {tutorMcqEval && (
+                    <div className="text-xs mt-1">
+                      <span className={tutorMcqEval.evaluation?.isCorrect ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>
+                        {tutorMcqEval.evaluation?.feedback}
+                      </span>{" "}
+                      (+{tutorMcqEval.xpAwarded} XP)
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tutorData.descriptiveQuestion && (
+                <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2">
+                  <div className="text-xs font-semibold uppercase text-indigo-400">Descriptive Exercise</div>
+                  <div className="text-sm font-medium">{tutorData.descriptiveQuestion.prompt}</div>
+                  <textarea
+                    rows={2}
+                    value={descAnswer}
+                    onChange={(e) => setDescAnswer(e.target.value)}
+                    placeholder="Write your answer here..."
+                    className={`w-full px-3 py-2 rounded-lg border text-xs outline-none ${
+                      isDark ? "bg-white/5 border-white/10 text-white" : "bg-gray-50 border-black/10 text-gray-900"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    disabled={descEvalLoading || !descAnswer.trim()}
+                    onClick={() =>
+                      handleEvaluateTutorAnswer({
+                        questionType: "descriptive",
+                        question: tutorData.descriptiveQuestion.prompt,
+                        keyPoints: tutorData.descriptiveQuestion.keyPoints,
+                        studentAnswer: descAnswer,
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold"
+                  >
+                    {descEvalLoading ? "Evaluating..." : "Submit Answer"}
+                  </button>
+                  {descEvalResult && (
+                    <div className="text-xs p-2.5 rounded-lg bg-white/5 border border-white/10 space-y-1">
+                      <div className="font-semibold">
+                        Score: {descEvalResult.evaluation?.score}/100 (+{descEvalResult.xpAwarded} XP)
+                      </div>
+                      <div className="opacity-85">{descEvalResult.evaluation?.feedback}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {tutorData.flashcards?.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {tutorData.flashcards.map((fc, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setFlippedCard((prev) => ({ ...prev, [idx]: !prev[idx] }))}
+                    className="text-left p-3 rounded-xl bg-white/[0.03] border border-white/10 hover:border-indigo-400/50 transition"
+                  >
+                    <div className="text-[10px] uppercase opacity-50 mb-1">
+                      Flashcard {idx + 1} ({flippedCard[idx] ? "Back — click to flip" : "Front — click to flip"})
+                    </div>
+                    <div className="text-xs font-medium">{flippedCard[idx] ? fc.back : fc.front}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Recommendations + Adaptive Quiz */}

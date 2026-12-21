@@ -9,6 +9,7 @@ import {
   getAdaptiveQuizQuestions,
 } from "../services/learnerService.js";
 import { retrieveRelevantChunks, indexKnowledgeBase } from "../services/ragService.js";
+import { explainAndPractice, evaluateStudentAnswer } from "../services/tutorService.js";
 import { sanitizeInput } from "../utils/security.js";
 
 export const getLearnerProfile = async (req, res) => {
@@ -157,5 +158,51 @@ export const clearLearnerHistory = async (req, res) => {
   } catch (error) {
     console.error("CLEAR HISTORY ERROR:", error);
     res.status(500).json({ message: "Failed to clear history" });
+  }
+};
+
+export const tutorExplain = async (req, res) => {
+  try {
+    const { question, topic } = req.body || {};
+    if (!question || typeof question !== "string" || !question.trim()) {
+      return res.status(400).json({ message: "Question is required" });
+    }
+    const result = await explainAndPractice({
+      userId: req.user._id,
+      question,
+      topicOverride: topic || null,
+    });
+    return res.json(result);
+  } catch (error) {
+    console.error("TUTOR EXPLAIN ERROR:", error);
+    const status = error.message?.includes("required") ? 400 : 500;
+    return res.status(status).json({ message: error.message || "Adaptive tutor failed" });
+  }
+};
+
+export const tutorEvaluate = async (req, res) => {
+  try {
+    const { question, questionType, expectedAnswer, keyPoints, studentAnswer, topic, eventId } = req.body || {};
+    if (!question || !studentAnswer || !String(studentAnswer).trim()) {
+      return res.status(400).json({ message: "Both question and non-empty studentAnswer are required" });
+    }
+    if (!eventId) {
+      return res.status(400).json({ message: "eventId is required" });
+    }
+    const result = await evaluateStudentAnswer({
+      userId: req.user._id,
+      question,
+      questionType,
+      expectedAnswer,
+      keyPoints,
+      studentAnswer,
+      topic,
+      eventId,
+    });
+    return res.json(result);
+  } catch (error) {
+    console.error("TUTOR EVALUATE ERROR:", error);
+    const status = error.message?.includes("required") ? 400 : 500;
+    return res.status(status).json({ message: error.message || "Answer evaluation failed" });
   }
 };
