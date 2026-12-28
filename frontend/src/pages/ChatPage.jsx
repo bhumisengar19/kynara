@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Send, LogOut, Sparkles, Brain, Zap, Paperclip, X, FileText, Image as ImageIcon, Copy, RefreshCw, Bookmark, Share2, Check, Mic, Volume2, VolumeX, Globe, FastForward, UserCircle, GraduationCap } from "lucide-react";
+import { Send, LogOut, Sparkles, Brain, Zap, Paperclip, X, FileText, Image as ImageIcon, Copy, RefreshCw, Bookmark, Share2, Check, Mic, Volume2, VolumeX, Globe, FastForward, UserCircle } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -12,7 +12,6 @@ import { useChatContext } from "../context/ChatContext";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { BotScene } from "../components/BotScene";
-import AvatarPanel from "../components/AvatarPanel";
 
 const PERSONAS = [
     { id: "balanced", label: "Balanced", icon: Sparkles, color: "from-indigo-400 to-violet-400" },
@@ -39,13 +38,9 @@ export default function ChatPage() {
     const [attachments, setAttachments] = useState([]);
     const [uploading, setUploading] = useState(false);
     const [isListening, setIsListening] = useState(false);
-    const [isSpeaking, setIsSpeaking] = useState(false);
-    const [voiceEnabled, setVoiceEnabled] = useState(true);
+    const [voiceEnabled, setVoiceEnabled] = useState(false);
     const [deepSearch, setDeepSearch] = useState(false);
     const [conciseMode, setConciseMode] = useState(false);
-    const [showAvatar, setShowAvatar] = useState(false);
-    const [englishMode, setEnglishMode] = useState(false);
-    const [englishFeedback, setEnglishFeedback] = useState(null);
     const utteranceRef = useRef(null);
     const voiceTranscriptRef = useRef("");
 
@@ -109,10 +104,6 @@ export default function ChatPage() {
     }, [id]);
 
     useEffect(() => {
-        if (!englishMode) setEnglishFeedback(null);
-    }, [englishMode]);
-
-    useEffect(() => {
         const loadVoices = () => {
             window.speechSynthesis.getVoices();
         };
@@ -153,28 +144,11 @@ export default function ChatPage() {
                 persona: persona.id,
                 deepSearch,
                 conciseMode,
-                englishMode,
                 attachments: currentAttachments
             });
 
             clearTimeout(timer);
-            let { reply, newTitle, citations, ragMeta } = res.data;
-            
-            if (englishMode) {
-                // Parse correction and explanation
-                const corrMatch = reply.match(/CORRECTION:\s*(.*?)(?=\n|EXPLANATION:|$)/i);
-                const explMatch = reply.match(/EXPLANATION:\s*(.*?)(?=\n|$)/i);
-                
-                if (corrMatch) {
-                    const feedback = {
-                        correction: corrMatch[1].trim(),
-                        explanation: explMatch ? explMatch[1].trim() : ""
-                    };
-                    setEnglishFeedback(feedback);
-                    // Remove the correction block from chat view for a cleaner thread
-                    reply = reply.replace(/CORRECTION:[\s\S]*?EXPLANATION:.*?(\n\n|\n|$)/i, "").trim();
-                }
-            }
+            const { reply, newTitle, citations, ragMeta } = res.data;
 
             setMessages((prev) => [
                 ...prev,
@@ -235,9 +209,6 @@ export default function ChatPage() {
         };
         recognition.onend = () => {
             setIsListening(false);
-            if (englishMode && voiceTranscriptRef.current.trim()) {
-                setTimeout(() => sendMessage(voiceTranscriptRef.current), 300);
-            }
         };
         recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
@@ -251,7 +222,6 @@ export default function ChatPage() {
     const speakResponse = (text) => {
         // Stop any current speech
         window.speechSynthesis.cancel();
-        setIsSpeaking(false);
 
         if (!text) return;
 
@@ -277,16 +247,13 @@ export default function ChatPage() {
 
         utterance.onstart = () => {
             console.log("Speech started");
-            setIsSpeaking(true);
         };
         utterance.onend = () => {
             console.log("Speech ended");
-            setIsSpeaking(false);
             utteranceRef.current = null;
         };
         utterance.onerror = (event) => {
             console.error("Speech Error:", event);
-            setIsSpeaking(false);
             utteranceRef.current = null;
         };
 
@@ -301,7 +268,6 @@ export default function ChatPage() {
         setVoiceEnabled(nextState);
         if (!nextState) {
             window.speechSynthesis.cancel();
-            setIsSpeaking(false);
         }
     };
 
@@ -386,9 +352,6 @@ export default function ChatPage() {
         );
     }
 
-    // Derive subtitle
-    const currentSubtitle = messages.filter(m => m.role === 'assistant').slice(-1)[0]?.content || "";
-
     return (
         <div className="flex w-full h-full">
           <div className={`flex-1 flex flex-col relative z-20 min-w-0 overflow-hidden h-full transition-all duration-500`}>
@@ -412,19 +375,6 @@ export default function ChatPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <button
-                        onClick={() => setShowAvatar(!showAvatar)}
-                        className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm ${showAvatar
-                            ? 'bg-teal-500 text-white shadow-[0_0_15px_rgba(20,184,166,0.5)]'
-                            : (theme === 'dark' ? 'bg-white/10 text-white/80 hover:bg-white/20' : 'bg-black/5 text-kynaraLight-text hover:bg-black/10')
-                            }`}
-                    >
-                        <GraduationCap size={16} className={showAvatar ? 'animate-bounce' : ''} />
-                        <span className="hidden sm:inline">English Practice</span>
-                    </button>
-                    
-                    <div className="w-px h-6 bg-gray-500/20 mx-1"></div>
-
                     <button
                         onClick={toggleVoice}
                         className={`p-2.5 rounded-xl transition-all ${voiceEnabled
@@ -768,32 +718,6 @@ export default function ChatPage() {
                 </div>
             </div>
           </div>
-            
-          {/* STATIC 3D AVATAR PANEL */}
-          <AnimatePresence>
-              {showAvatar && (
-                  <Motion.div 
-                    initial={{ width: 0, opacity: 0 }}
-                    animate={{ width: 320, opacity: 1 }}
-                    exit={{ width: 0, opacity: 0 }}
-                    transition={{ ease: "easeInOut", duration: 0.3 }}
-                    className="h-full shrink-0 flex flex-col"
-                  >
-                        <AvatarPanel 
-                            isSpeaking={isSpeaking}
-                            isListening={isListening}
-                            status={status}
-                            onVoiceInput={handleVoiceInput}
-                            voiceEnabled={voiceEnabled}
-                            toggleVoice={toggleVoice}
-                            englishMode={englishMode}
-                            setEnglishMode={setEnglishMode}
-                            subtitle={currentSubtitle}
-                            feedback={englishFeedback}
-                        />
-                   </Motion.div>
-              )}
-          </AnimatePresence>
 
         </div>
     );
