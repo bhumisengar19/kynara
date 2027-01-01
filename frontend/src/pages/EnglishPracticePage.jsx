@@ -1759,7 +1759,7 @@ export default function EnglishPracticePage() {
                                         <p className={theme === 'dark' ? 'text-white/40' : 'text-slate-500'}>AI-driven roadmap for {learningDNA.personality} personality.</p>
                                     </header>
                                     {/* Learning DNA Profile */}
-                                    <div className="p-8 bg-indigo-600/10 border border-indigo-500/20 rounded-[40px] flex items-center gap-8">
+                                    <div className="p-8 bg-indigo-600/10 border border-indigo-500/25 border-b-4 border-b-indigo-500/40 rounded-[40px] flex items-center gap-8 shadow-[0_8px_24px_rgba(79,70,229,0.12),inset_0_1px_0_rgba(255,255,255,0.4)]">
                                         <div className="w-24 h-24 rounded-full bg-indigo-500/20 flex items-center justify-center text-4xl border-2 border-indigo-500/30 shadow-[0_0_30px_rgba(79,70,229,0.3)]">
                                             🧬
                                         </div>
@@ -1773,9 +1773,12 @@ export default function EnglishPracticePage() {
                                         </div>
                                     </div>
                                     <button 
-                                        onClick={() => addNotification("info", "Generating personalized quiz based on your persistent errors...", 3000)}
-                                        className={`w-full py-6 rounded-[32px] border font-black uppercase text-[10px] tracking-widest transition-all shadow-xl group ${
-                                            theme === 'dark' ? 'bg-gradient-to-r from-indigo-600/20 to-purple-600/20 border-indigo-500/20 text-white' : 'bg-white border-indigo-100 text-indigo-600'
+                                        onClick={() => {
+                                            addNotification("info", "Opening AI Learning Hub quiz for your weak areas...", 2500);
+                                            navigate('/learning-hub');
+                                        }}
+                                        className={`w-full py-6 rounded-[32px] border border-b-4 font-black uppercase text-[10px] tracking-widest transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-2 group ${
+                                            theme === 'dark' ? 'bg-gradient-to-b from-indigo-600/25 to-purple-600/20 border-indigo-500/30 border-b-indigo-700/60 text-white shadow-[0_8px_20px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.15)]' : 'bg-white border-indigo-200 border-b-indigo-300 text-indigo-600 shadow-[0_6px_16px_rgba(79,70,229,0.12),inset_0_1px_0_rgba(255,255,255,0.95)]'
                                         }`}
                                     >
                                         <div className="flex items-center justify-center gap-3">
@@ -1791,11 +1794,18 @@ export default function EnglishPracticePage() {
                                         </h4>
                                         <div className="grid grid-cols-4 gap-4">
                                             {['Grammar', 'Vocab', 'Fluency', 'Struct'].map((area, idx) => {
-                                                const count = mistakes.filter(m => m.category === area).length;
+                                                const count = mistakes.filter(m => {
+                                                    const cat = (m.category || 'grammar').toLowerCase();
+                                                    const target = area.toLowerCase();
+                                                    if (target === 'vocab') return cat.includes('vocab');
+                                                    if (target === 'fluency') return cat.includes('fluen');
+                                                    if (target === 'struct') return cat.includes('struct');
+                                                    return cat.includes('gram') || (!cat.includes('vocab') && !cat.includes('fluen') && !cat.includes('struct'));
+                                                }).length;
                                                 const intensity = Math.min(100, count * 20);
                                                 return (
-                                                    <div key={idx} className={`p-4 border rounded-2xl text-center shadow-sm ${
-                                                        theme === 'dark' ? 'bg-white/[0.02] border-white/5' : 'bg-white border-slate-100'
+                                                    <div key={idx} className={`p-4 border border-b-4 rounded-2xl text-center ${
+                                                        theme === 'dark' ? 'bg-white/[0.04] border-white/10 border-b-black/60 shadow-[0_6px_14px_rgba(0,0,0,0.3)]' : 'bg-white border-slate-200 border-b-slate-300 shadow-[0_5px_12px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
                                                     }`}>
                                                         <div className={`w-full h-1.5 rounded-full mb-3 overflow-hidden ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
                                                             <div className="h-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]" style={{ width: `${intensity}%` }} />
@@ -1814,14 +1824,14 @@ export default function EnglishPracticePage() {
                                         </h4>
                                         <div className="grid grid-cols-3 gap-6">
                                             {[
-                                                { step: 1, title: 'Basics', status: 'completed' },
-                                                { step: 2, title: 'Fluency', status: 'in-progress' },
-                                                { step: 3, title: 'Mastery', status: 'locked' }
+                                                { step: 1, title: 'Basics', status: xp >= 50 ? 'completed' : 'in-progress' },
+                                                { step: 2, title: 'Fluency', status: xp >= 200 ? 'completed' : xp >= 50 ? 'in-progress' : 'locked' },
+                                                { step: 3, title: 'Mastery', status: xp >= 500 ? 'completed' : xp >= 200 ? 'in-progress' : 'locked' }
                                             ].map((s, idx) => (
-                                                <div key={idx} className={`p-6 rounded-3xl border transition-all ${
-                                                    s.status === 'completed' ? 'bg-indigo-600/20 border-indigo-500/40' : 
-                                                    s.status === 'in-progress' ? (theme === 'dark' ? 'bg-white/5 border-white/20 animate-pulse' : 'bg-indigo-50 border-indigo-200 animate-pulse shadow-sm') : 
-                                                    (theme === 'dark' ? 'bg-black/20 border-white/5 opacity-50' : 'bg-slate-50 border-slate-200 opacity-50')
+                                                <div key={idx} className={`p-6 rounded-3xl border border-b-4 transition-all ${
+                                                    s.status === 'completed' ? 'bg-indigo-600/20 border-indigo-500/40 border-b-indigo-600/60 shadow-[0_6px_16px_rgba(79,70,229,0.16)]' : 
+                                                    s.status === 'in-progress' ? (theme === 'dark' ? 'bg-white/[0.06] border-white/20 border-b-black/60' : 'bg-indigo-50 border-indigo-200 border-b-indigo-300 shadow-[0_6px_16px_rgba(79,70,229,0.12)]') : 
+                                                    (theme === 'dark' ? 'bg-black/20 border-white/5 border-b-black/50 opacity-60' : 'bg-slate-50 border-slate-200 border-b-slate-300 opacity-70')
                                                 }`}>
                                                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center mb-3 ${theme === 'dark' ? 'bg-white/5' : 'bg-white shadow-sm'}`}>
                                                         {s.status === 'completed' ? <CheckCircle2 size={16} className="text-emerald-400" /> : <p className={`text-[10px] font-black ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'}`}>{s.step}</p>}
@@ -1844,9 +1854,16 @@ export default function EnglishPracticePage() {
                                                     { title: "Professional Phrasal Verbs", tag: "Vocab", level: "B2" },
                                                     { title: "Nuance in Casual Talk", tag: "Fluency", level: "B1" }
                                                 ].map((lesson, idx) => (
-                                                    <button key={idx} className={`w-full p-6 border rounded-3xl text-left flex items-center justify-between group transition-all ${
-                                                        theme === 'dark' ? 'bg-white/[0.03] hover:bg-white/5 border-white/5' : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
-                                                    }`}>
+                                                    <button
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            setActiveView('practice');
+                                                            setConfigMode(false);
+                                                            addNotification("info", `Starting 1-min focus: ${lesson.title}`, 2500);
+                                                        }}
+                                                        className={`w-full p-6 border border-b-4 rounded-3xl text-left flex items-center justify-between group transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-2 ${
+                                                            theme === 'dark' ? 'bg-white/[0.04] hover:bg-white/[0.07] border-white/10 border-b-black/60 shadow-[0_6px_14px_rgba(0,0,0,0.3)]' : 'bg-white border-slate-200 border-b-slate-300 hover:border-indigo-300 shadow-[0_5px_12px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                                                        }`}>
                                                         <div className="flex items-center gap-4">
                                                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                                                                 theme === 'dark' ? 'bg-white/5 text-white/20 group-hover:text-indigo-400 group-hover:bg-indigo-500/10' : 'bg-slate-100 text-slate-400 group-hover:text-indigo-600 group-hover:bg-indigo-50'
