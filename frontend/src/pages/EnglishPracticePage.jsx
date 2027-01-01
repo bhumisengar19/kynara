@@ -1072,23 +1072,23 @@ export default function EnglishPracticePage() {
                     <div className="flex flex-col items-end">
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em]">Rank: {level}</span>
-                            <div className="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/20 text-[10px] font-bold text-indigo-300">
+                            <div className="px-2.5 py-0.5 rounded-full bg-gradient-to-b from-indigo-500/25 to-indigo-600/20 border border-indigo-500/30 border-b-2 border-b-indigo-600/50 shadow-[0_2px_6px_rgba(79,70,229,0.2),inset_0_1px_0_rgba(255,255,255,0.3)] text-[10px] font-bold text-indigo-400">
                                 {xp} XP
                             </div>
                         </div>
-                        <div className="w-32 h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div className="w-32 h-1.5 bg-white/10 rounded-full overflow-hidden shadow-inner">
                             <Motion.div 
                                 initial={{ width: 0 }}
                                 animate={{ width: `${(xp % 100)}%` }}
-                                className="h-full bg-indigo-500"
+                                className="h-full bg-gradient-to-r from-indigo-500 to-violet-500"
                             />
                         </div>
                     </div>
                     <Motion.button 
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
+                        whileHover={{ scale: 1.08, y: -1 }}
+                        whileTap={{ scale: 0.94, y: 1 }}
                         onClick={() => setShowBadges(true)}
-                        className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 relative"
+                        className="w-10 h-10 rounded-full bg-gradient-to-b from-amber-400/20 to-amber-500/10 border border-amber-500/30 border-b-[3px] border-b-amber-600/50 shadow-[0_4px_10px_rgba(245,158,11,0.2),inset_0_1px_0_rgba(255,255,255,0.5)] flex items-center justify-center text-amber-500 relative"
                     >
                         <Trophy size={20} />
                         {earnedBadges.length > 0 && (
@@ -1191,10 +1191,10 @@ export default function EnglishPracticePage() {
                                                 <button 
                                                     key={p.id}
                                                     onClick={() => setPersonality(p.id)}
-                                                    className={`p-4 rounded-2xl border transition-all text-left flex items-start gap-4 ${
+                                                    className={`p-4 rounded-2xl border border-b-4 transition-all text-left flex items-start gap-4 active:translate-y-[2px] active:border-b-2 ${
                                                         personality === p.id 
-                                                        ? 'bg-indigo-600/20 border-indigo-500 shadow-[0_0_20px_rgba(79,70,229,0.2)]' 
-                                                        : theme === 'dark' ? 'bg-white/5 border-white/5 hover:border-white/10' : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                                                        ? 'bg-gradient-to-b from-indigo-500/25 to-indigo-600/15 border-indigo-500 border-b-indigo-700 -translate-y-0.5 shadow-[0_8px_20px_rgba(79,70,229,0.25),inset_0_1px_0_rgba(255,255,255,0.45)]' 
+                                                        : theme === 'dark' ? 'bg-white/[0.06] border-white/10 border-b-black/60 hover:-translate-y-0.5 hover:border-white/20 shadow-[0_6px_14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.1)]' : 'bg-white border-slate-200 border-b-slate-300 hover:-translate-y-0.5 hover:border-slate-300 shadow-[0_5px_12px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
                                                     }`}
                                                 >
                                                     <span className="text-2xl">{p.icon}</span>
@@ -1224,10 +1224,10 @@ export default function EnglishPracticePage() {
                                                 <button
                                                     key={m.id}
                                                     onClick={() => setTrainingMode(m.id)}
-                                                    className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
+                                                    className={`p-3 rounded-xl border border-b-4 flex items-center gap-3 transition-all active:translate-y-[2px] active:border-b-2 ${
                                                         trainingMode === m.id
-                                                        ? 'bg-indigo-600/30 border-indigo-500 text-white'
-                                                        : theme === 'dark' ? 'bg-white/5 border-white/5 text-white/40 hover:border-white/20' : 'bg-slate-100 border-slate-200 text-slate-400 hover:border-slate-300'
+                                                        ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 border-indigo-500 border-b-indigo-800 text-white -translate-y-0.5 shadow-[0_8px_18px_rgba(79,70,229,0.32),inset_0_1px_0_rgba(255,255,255,0.4)]'
+                                                        : theme === 'dark' ? 'bg-white/[0.06] border-white/10 border-b-black/60 text-white/60 hover:-translate-y-0.5 hover:border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)]' : 'bg-white border-slate-200 border-b-slate-300 text-slate-600 hover:-translate-y-0.5 hover:border-slate-300 shadow-[0_4px_10px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.9)]'
                                                     }`}
                                                 >
                                                     {m.icon} <span className="text-[10px] font-black uppercase tracking-widest">{m.name}</span>
@@ -1248,10 +1248,10 @@ export default function EnglishPracticePage() {
                                                 <button
                                                     key={g.id}
                                                     onClick={() => setUserGoal(g.id)}
-                                                    className={`py-2 px-3 rounded-lg text-[9px] font-bold uppercase tracking-widest border transition-all ${
+                                                    className={`py-2.5 px-3 rounded-xl text-[9px] font-bold uppercase tracking-widest border border-b-[3px] transition-all active:translate-y-[1px] active:border-b-2 ${
                                                         userGoal === g.id
-                                                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
-                                                        : theme === 'dark' ? 'bg-white/5 border-white/5 text-white/20' : 'bg-slate-100 border-slate-200 text-slate-400'
+                                                        ? 'bg-gradient-to-b from-amber-400/20 to-amber-500/15 border-amber-500 border-b-amber-600 text-amber-600 dark:text-amber-400 -translate-y-0.5 shadow-[0_6px_14px_rgba(245,158,11,0.22),inset_0_1px_0_rgba(255,255,255,0.5)]'
+                                                        : theme === 'dark' ? 'bg-white/[0.06] border-white/10 border-b-black/60 text-white/50 hover:-translate-y-0.5 shadow-[0_4px_10px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.08)]' : 'bg-white border-slate-200 border-b-slate-300 text-slate-500 hover:-translate-y-0.5 shadow-[0_3px_8px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.9)]'
                                                     }`}
                                                 >
                                                     {g.name}
@@ -1267,10 +1267,10 @@ export default function EnglishPracticePage() {
                                                 <button
                                                     key={level}
                                                     onClick={() => setDifficulty(level)}
-                                                    className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+                                                    className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border border-b-4 active:translate-y-[2px] active:border-b-2 ${
                                                         difficulty === level
-                                                        ? 'bg-amber-500/20 border-amber-500 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
-                                                        : theme === 'dark' ? 'bg-white/5 border-white/5 text-white/30 hover:text-white/60' : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600'
+                                                        ? 'bg-gradient-to-b from-amber-400/25 to-amber-500/15 border-amber-500 border-b-amber-600 text-amber-600 dark:text-amber-400 -translate-y-0.5 shadow-[0_6px_16px_rgba(245,158,11,0.25),inset_0_1px_0_rgba(255,255,255,0.5)]'
+                                                        : theme === 'dark' ? 'bg-white/[0.06] border-white/10 border-b-black/60 text-white/50 hover:text-white/80 hover:-translate-y-0.5 shadow-[0_4px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)]' : 'bg-white border-slate-200 border-b-slate-300 text-slate-500 hover:text-slate-700 hover:-translate-y-0.5 shadow-[0_4px_10px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.9)]'
                                                     }`}
                                                 >
                                                     {level}
@@ -1286,10 +1286,10 @@ export default function EnglishPracticePage() {
                                                 <button 
                                                     key={s.id}
                                                     onClick={() => setScenario(s.id)}
-                                                    className={`p-4 rounded-2xl border transition-all text-left flex flex-col gap-3 ${
+                                                    className={`p-4 rounded-2xl border border-b-4 transition-all text-left flex flex-col gap-3 active:translate-y-[2px] active:border-b-2 ${
                                                         scenario === s.id 
-                                                        ? 'bg-emerald-600/20 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.2)]' 
-                                                        : theme === 'dark' ? 'bg-white/5 border-white/5 hover:border-white/10' : 'bg-slate-100 border-slate-200 hover:border-slate-300'
+                                                        ? 'bg-gradient-to-b from-emerald-400/25 to-emerald-500/15 border-emerald-500 border-b-emerald-700 -translate-y-0.5 shadow-[0_8px_20px_rgba(16,185,129,0.26),inset_0_1px_0_rgba(255,255,255,0.5)]' 
+                                                        : theme === 'dark' ? 'bg-white/[0.06] border-white/10 border-b-black/60 hover:-translate-y-0.5 hover:border-white/20 shadow-[0_5px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)]' : 'bg-white border-slate-200 border-b-slate-300 hover:-translate-y-0.5 hover:border-slate-300 shadow-[0_5px_12px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
                                                     }`}
                                                 >
                                                     <div className={`${scenario === s.id ? 'text-emerald-400' : (theme === 'dark' ? 'text-white/40' : 'text-slate-400')}`}>
@@ -1303,17 +1303,17 @@ export default function EnglishPracticePage() {
 
                                     <div className="pt-8">
                                         <Motion.button
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
+                                            whileHover={{ scale: 1.015, y: -1 }}
+                                            whileTap={{ scale: 0.985, y: 2 }}
                                             onClick={startSession}
-                                            className="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl shadow-2xl flex items-center justify-center gap-3 group"
+                                            className="w-full py-4 bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-600 border border-indigo-400/40 border-b-4 border-b-indigo-800 active:border-b-2 text-white font-black rounded-2xl shadow-[0_10px_25px_rgba(79,70,229,0.35),inset_0_1px_0_rgba(255,255,255,0.35)] flex items-center justify-center gap-3 group"
                                         >
                                             Start Training Session <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
                                         </Motion.button>
                                     </div>
 
-                                    <div className={`flex items-center justify-around p-4 rounded-2xl transition-colors ${
-                                        theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'
+                                    <div className={`flex items-center justify-around p-4 rounded-2xl border border-b-4 transition-colors ${
+                                        theme === 'dark' ? 'bg-white/[0.05] border-white/10 border-b-black/60 shadow-[0_6px_14px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)]' : 'bg-white border-slate-200 border-b-slate-300 shadow-[0_5px_12px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
                                     }`}>
                                         <div className="text-center">
                                             <p className={`text-[10px] font-bold uppercase mb-1 ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'}`}>XP Bonus</p>
